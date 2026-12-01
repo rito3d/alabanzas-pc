@@ -273,6 +273,7 @@
   .diap .pant .pasos { position: absolute; bottom: 6px; right: 6px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.75); color: #CFC4FF; z-index: 2; }
   .diap .pant .aquiQuedo { position: absolute; bottom: 6px; left: 6px; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: var(--vivo); color: #1A0E05; z-index: 2; }
   .diap.quedo { border-color: #B8642B; }
+  #menuPrograma { font-size: 18px; padding: 7px 12px; }
   .cuerpo { grid-template-columns: 290px minmax(0, 1fr) 360px; }
   @media (max-width: 1250px) { .cuerpo { grid-template-columns: 250px minmax(0, 1fr) 300px; } }
   #cabCentro { flex-wrap: wrap; row-gap: 8px; } #accCentro { flex-wrap: wrap; justify-content: flex-end; }
@@ -288,6 +289,7 @@
   <h1><span class="logo">MMM</span>MMM LED</h1>
   <div id="cultosBarra" title="Elige un culto para ver solo lo que tiene esa etiqueta"></div>
   <span class="atajos"><kbd>→</kbd>/<kbd>Espacio</kbd> siguiente · <kbd>←</kbd> anterior · <kbd>B</kbd> pantalla negra · <kbd>T</kbd> ocultar letra · <kbd>1-9</kbd> ir a una pantalla · <kbd>Esc</kbd> quitar todo</span>
+  <button id="menuPrograma" class="oculto" title="Menú del programa (también con la tecla Alt)" aria-label="Menú del programa">☰</button>
   <button class="prim" id="abrirLED">📺 Abrir pantalla LED</button>
   <span class="punto" id="conexion"></span>
 </header>
@@ -443,6 +445,8 @@ const FORMATOS = {
 };
 const ICONO = { imagen: '🖼️', video: '🎬', presentacion: '📊', audio: '🎧' };
 
+// botón ☰: abre el menú del programa (solo dentro del programa de Windows)
+if (/Electron/.test(navigator.userAgent)) { const mb = document.getElementById('menuPrograma'); mb.classList.remove('oculto'); mb.onclick = () => window.open('/__menu'); }
 // iconos del menú (líneas, se pintan con el color del texto)
 const ICONOS_MENU = {
   hoy: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z',

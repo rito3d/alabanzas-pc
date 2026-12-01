@@ -6,7 +6,7 @@
 //  Los datos, los videos de fondo y config.js quedan en:
 //      Documentos\Alabanzas MMM
 // =============================================================
-const { app, BrowserWindow, Menu, shell, screen, dialog, session, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, Menu, shell, screen, dialog, session, powerSaveBlocker, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -332,7 +332,8 @@ function menu() {
 function abrirControl() {
   ventana = new BrowserWindow({
     width: 1360, height: 860, minWidth: 900, minHeight: 600, title: NOMBRE, show: false,
-    backgroundColor: '#10131a', icon: path.join(ORIGEN, 'icono.png'), webPreferences: { backgroundThrottling: false }
+    backgroundColor: '#0D0F1C', icon: path.join(ORIGEN, 'icono.png'), webPreferences: { backgroundThrottling: false },
+    autoHideMenuBar: true   // todo oscuro: el menú se esconde (aparece con Alt o con el botón ☰ del Control)
   });
   ventana.loadURL(`http://localhost:${puerto}/control`);
   // corrector ortográfico en español (para corregir las alabanzas) con sugerencias al hacer clic derecho
@@ -348,6 +349,7 @@ function abrirControl() {
   ventana.once('ready-to-show', () => { ventana.maximize(); ventana.show(); });
   // enlaces externos (WhatsApp, GitHub…) se abren en el navegador
   ventana.webContents.setWindowOpenHandler(({ url }) => {
+    if (/\/__menu$/.test(url)) { const m = Menu.getApplicationMenu(); if (m) m.popup({ window: ventana }); return { action: 'deny' }; }
     if (/\/proyector(\?|$)/.test(url)) { abrirLED(); return { action: 'deny' }; }
     if (url.startsWith(`http://localhost:${puerto}`)) return { action: 'allow' };
     shell.openExternal(url); return { action: 'deny' };
@@ -367,6 +369,7 @@ app.on('second-instance', () => { if (ventana) { if (ventana.isMinimized()) vent
 app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(async () => {
+  try { nativeTheme.themeSource = 'dark'; } catch {}   // barra de título oscura en Windows
   try {
     await prepararCarpeta();
     await encenderServidor();
