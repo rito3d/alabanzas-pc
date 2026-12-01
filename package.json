@@ -1,0 +1,51 @@
+{
+  "name": "alabanzas-mmm",
+  "productName": "MMM LED",
+  "version": "1.4.10",
+  "description": "MMM LED - Control y pantalla LED de la iglesia",
+  "author": "Iglesia MMM",
+  "main": "programa.js",
+  "repository": "https://github.com/rito3d/alabanzas-pc",
+  "scripts": {
+    "programa": "electron .",
+    "servidor": "node server.js",
+    "exe": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "org.iglesiammm.alabanzas",
+    "productName": "MMM LED",
+    "copyright": "© 2026 Iglesia MMM",
+    "asar": false,
+    "directories": { "output": "dist" },
+    "files": [
+      "programa.js", "server.js", "sync.js", "config.js", "biblias.js", "recursos.js",
+      "biblias/**", "public/**", "fondos/**", "icono.png", "icono.ico", "package.json"
+    ],
+    "win": {
+      "icon": "icono.ico",
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "MMM LED",
+      "installerIcon": "icono.ico",
+      "uninstallerIcon": "icono.ico",
+      "artifactName": "MMM-LED-Setup-${version}.exe",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [{ "provider": "github", "owner": "rito3d", "repo": "alabanzas-pc", "releaseType": "release" }]
+  }
+}

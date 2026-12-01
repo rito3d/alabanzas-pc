@@ -1,0 +1,25 @@
+# Arma el instalador de MMM LED en una PC con Windows de GitHub y lo publica en "Releases".
+# Se ejecuta al subir una etiqueta de versión (por ejemplo v1.5.0) o a mano desde la pestaña Actions.
+# La PC de la iglesia ve la nueva versión en Releases y se actualiza sola.
+name: Publicar MMM LED
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --win --x64 --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MMM LED — Saludos para OBS</title>
+<!-- Para OBS: Fuente → Navegador → URL http://localhost:3000/saludos · Ancho 1920 · Alto 1080.
+     El fondo es transparente: encima del video solo se ve la tarjeta del saludo. -->
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+</style>
+</head>
+<body>
+<script src="/comun.js"></script>
+<script>
+const ponerSaludo = crearSaludo(document.body);
+function conectar() {
+  const es = new EventSource('/eventos-saludo');
+  es.addEventListener('saludo', e => {
+    const d = JSON.parse(e.data);
+    ponerSaludo({ saludo: d.saludo, muro: d.muro, modo: d.modo, tam: d.tam, ahora: d.ahora, visible: ['obs', 'ambos'].includes(d.donde) });
+  });
+  es.onerror = () => { es.close(); setTimeout(conectar, 3000); };
+}
+conectar();
+</script>
+</body>
+</html>

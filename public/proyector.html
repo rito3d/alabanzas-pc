@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMM LED — Pantalla</title>
+<style>
+  :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); } /* curva única para todo lo que entra en la LED */
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  body.cursor { cursor: default; }
+  .capa { position: absolute; inset: 0; }
+  .fondo { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
+  .fondo.visible { opacity: 1; }
+  .fondo video, .fondo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #oscurecer { background: rgba(0,0,0,.28); transition: opacity .4s; }
+  #texto {
+    position: absolute; inset: 6% 6% 12% 6%; display: flex; align-items: center; justify-content: center;
+    text-align: center; color: #fff; font-family: "Segoe UI", system-ui, Arial, sans-serif; font-weight: 700;
+    line-height: 1.22; text-shadow: 0 0 .25em rgba(0,0,0,.9), 0 .06em .12em rgba(0,0,0,.9);
+    transition: opacity .22s var(--ease-out);
+  }
+  /* la letra vieja se va rápido para que la nueva aparezca enseguida */
+  #texto.salir { opacity: 0; transition-duration: .12s; }
+  #caja .ln { display: block; }
+  #caja .pz { display: inline-block; white-space: pre-wrap; max-width: 100%; overflow-wrap: anywhere; }
+  @keyframes aSubir { from { opacity: 0; transform: translateY(.6em); } to { opacity: 1; transform: none; } }
+  @keyframes aAcercar { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes aEnfocar { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: none; } }
+  @keyframes aAparecer { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes aBrillo { 0% { opacity: 0; } 20% { opacity: 1; } 45% { text-shadow: 0 0 .3em #f5b041, 0 0 .6em #f5b041; color: #ffe2a8; } 100% { color: #fff; } }
+  /* una palabra muy larga se parte en vez de achicar toda la letra */
+  #texto .caja { max-width: 100%; overflow-wrap: anywhere; }
+  /* Biblia */
+  .vers { font-weight: 600; }
+  .vers + .vers { margin-top: .5em; padding-top: .5em; border-top: 2px solid rgba(255,255,255,.25); }
+  .vers .num { color: #ffd36b; font-size: .6em; vertical-align: super; margin-right: .15em; }
+  .vers .ref { display: block; font-size: .5em; font-weight: 600; color: #ffd36b; margin-top: .35em; letter-spacing: .02em; }
+  #cantante {
+    position: absolute; left: 0; right: 0; bottom: 3.5%; text-align: center; color: #ffd36b;
+    font-family: "Segoe UI", system-ui, Arial, sans-serif; font-weight: 600; font-size: 3.2vh;
+    text-shadow: 0 0 .3em #000, 0 0 .1em #000; transition: opacity .4s;
+  }
+  /* Recursos: fotos, videos, presentaciones */
+  #recurso { background: #000; opacity: 0; transition: opacity .3s var(--ease-out); pointer-events: none; }
+  #recurso.on { opacity: 1; }
+  #recurso img, #recurso video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  #recurso.llenar img, #recurso.llenar video { object-fit: cover; }
+  #recOscuro { background: #000; opacity: 0; transition: opacity .3s; }
+  /* anuncio */
+  .anTit { color: #ffd36b; font-size: .62em; letter-spacing: .03em; margin-bottom: .35em; }
+  .anTxt { font-weight: 600; }
+  /* cronómetro */
+  #crono { position: absolute; display: none; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #fff; text-align: center; font-variant-numeric: tabular-nums; }
+  #crono.grande { display: flex; inset: 0; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.78); }
+  #crono.grande .ct { font-size: 6vh; font-weight: 600; color: #ffd36b; margin-bottom: 1vh; }
+  #crono.grande .cn { font-size: 30vh; font-weight: 700; line-height: 1; text-shadow: 0 0 .1em #000; }
+  #crono.grande .ch { font-size: 4.5vh; color: rgba(255,255,255,.55); margin-top: 1.5vh; font-weight: 600; }
+  #crono.esquina .ch { display: none; }
+  #crono.esquina { display: block; right: 2.5%; top: 3.5%; background: rgba(0,0,0,.72); border: .3vh solid rgba(255,211,107,.6); border-radius: 1.6vh; padding: 1vh 2.2vh; }
+  #crono.esquina .ct { font-size: 2.2vh; color: #ffd36b; font-weight: 600; }
+  #crono.esquina .cn { font-size: 7vh; font-weight: 700; line-height: 1.05; }
+  #crono.fin .cn { color: #ff6b5e; animation: latido 1s infinite; }
+  @keyframes latido { 50% { opacity: .35; } }
+  /* cinta de anuncio que corre abajo */
+  #cinta { position: absolute; left: 0; right: 0; bottom: 0; height: 9vh; background: rgba(0,0,0,.82); border-top: .35vh solid #f5b041; overflow: hidden; transform: translateY(100%); transition: transform .3s var(--ease-out); }
+  #cinta.on { transform: none; }
+  #cinta span { position: absolute; top: 50%; left: 0; transform: translateY(-50%); white-space: nowrap; color: #fff; font: 700 5vh "Segoe UI", system-ui, Arial, sans-serif; will-change: transform; }
+  #brillo { background: #000; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  #negro { background: #000; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  #negro.on { opacity: 1; }
+  #capaSaludo.conCinta .saludo:not(.arriba) { bottom: calc(9.4vh + 2.5%); }
+  /* si Windows tiene las animaciones apagadas: la letra solo aparece, sin moverse */
+  @media (prefers-reduced-motion: reduce) {
+    #caja, #caja .ln, #caja .pz { animation: aAparecer .2s ease both !important; }
+    #cinta { transition: none; }
+  }
+  #pista {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.12);
+    color: #fff; font: 16px system-ui; padding: 10px 16px; border-radius: 10px; transition: opacity .6s;
+  }
+</style>
+</head>
+<body>
+  <div class="capa" id="fondos"></div>
+  <div class="capa" id="oscurecer"></div>
+  <div id="texto"><div class="caja" id="caja"></div></div>
+  <div id="cantante"></div>
+  <div class="capa" id="recurso"><div id="recMedio"></div><div class="capa" id="recOscuro"></div></div>
+  <div id="crono"><div class="ct"></div><div class="cn"></div><div class="ch"></div></div>
+  <div id="cinta"><span></span></div>
+  <div class="capa" id="capaSaludo" style="pointer-events:none"></div>
+  <div class="capa" id="brillo"></div>
+  <div class="capa" id="negro"></div>
+  <div id="pista">Haz clic o pulsa F para verla a pantalla completa · arrastra esta ventana a la pantalla LED</div>
+
+<script src="/comun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const vistaPrevia = new URLSearchParams(location.search).has('vista');
+let canciones = [], recursos = [], estado = {}, fondoActual = undefined, textoActual = '';
+
+if (vistaPrevia) $('pista').remove();
+else setTimeout(() => $('pista') && ($('pista').style.opacity = 0), 6000);
+
+// pantalla completa
+function completa() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); }
+document.addEventListener('click', () => { completa(); desbloquearAudio(); });
+document.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') completa(); });
+let tCursor;
+document.addEventListener('mousemove', () => { document.body.classList.add('cursor'); clearTimeout(tCursor); tCursor = setTimeout(() => document.body.classList.remove('cursor'), 2000); });
+
+// ---------- fondo con transición suave ----------
+function ponerFondo(nombre) {
+  if (nombre === fondoActual) return;
+  fondoActual = nombre;
+  const cont = $('fondos');
+  const viejos = [...cont.children];
+  if (nombre) {
+    const capa = document.createElement('div');
+    capa.className = 'fondo';
+    const url = '/fondos/' + encodeURIComponent(nombre);
+    if (/\.(mp4|webm|mov|m4v)$/i.test(nombre)) {
+      const v = document.createElement('video');
+      Object.assign(v, { src: url, muted: true, loop: true, autoplay: true, playsInline: true });
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      v.addEventListener('canplay', () => { v.play().catch(() => {}); capa.classList.add('visible'); }, { once: true });
+      capa.appendChild(v);
+    } else {
+      const img = new Image(); img.src = url;
+      img.onload = () => capa.classList.add('visible');
+      capa.appendChild(img);
+    }
+    cont.appendChild(capa);
+  }
+  setTimeout(() => viejos.forEach(v => { v.classList.remove('visible'); setTimeout(() => {
+    // liberar el video de la memoria (si no, en cultos largos se acumulan)
+    v.querySelectorAll('video').forEach(x => { x.pause(); x.removeAttribute('src'); x.load(); });
+    v.remove();
+  }, 1300); }), nombre ? 400 : 0);
+}
+
+// ---------- letra con tamaño automático ----------
+function ajustar() {
+  const zona = $('texto'), caja = $('caja');
+  const max = zona.clientHeight / 5.2 * (estado.tamanoLetra || 100) / 100;
+  let lo = 10, hi = Math.max(12, max);
+  caja.style.fontSize = hi + 'px';
+  if (caja.scrollHeight <= zona.clientHeight && caja.scrollWidth <= zona.clientWidth) return;
+  for (let i = 0; i < 18; i++) {
+    const m = (lo + hi) / 2;
+    caja.style.fontSize = m + 'px';
+    if (caja.scrollHeight <= zona.clientHeight && caja.scrollWidth <= zona.clientWidth) lo = m; else hi = m;
+  }
+  caja.style.fontSize = lo + 'px';
+}
+// ---------- animaciones de la letra ----------
+// Se envuelven letras o palabras en <span> con retraso, así el tamaño de la letra no cambia mientras se anima
+function envolver(caja, porLetra) {
+  const nodos = []; const w = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) nodos.push(n);
+  const piezas = [];
+  nodos.forEach(t => {
+    const partes = porLetra ? [...t.textContent] : t.textContent.split(/(\s+)/);
+    const f = document.createDocumentFragment();
+    partes.forEach(p => {
+      if (!p) return;
+      if (/^\s+$/.test(p)) { f.appendChild(document.createTextNode(p)); return; }
+      const s = document.createElement('span'); s.className = 'pz'; s.textContent = p; f.appendChild(s); piezas.push(s);
+    });
+    t.parentNode.replaceChild(f, t);
+  });
+  return piezas;
+}
+function animar(tipo) {
+  const caja = $('caja');
+  caja.style.animation = 'none'; void caja.offsetWidth; caja.style.animation = '';
+  if (tipo === 'acercar') caja.style.animation = 'aAcercar .45s var(--ease-out) both';
+  else if (tipo === 'enfocar') caja.style.animation = 'aEnfocar .5s var(--ease-out) both';
+  else if (tipo === 'brillo') caja.style.animation = 'aBrillo 1.6s ease both';
+  else if (tipo === 'subir') caja.querySelectorAll('.ln').forEach((l, j) => { l.style.animation = `aSubir .45s var(--ease-out) ${j * 0.07}s both`; });
+  else if (tipo === 'palabras') { const p = envolver(caja, false), d = Math.min(0.09, 1.1 / Math.max(1, p.length)); p.forEach((s, j) => { s.style.animation = `aSubir .4s var(--ease-out) ${j * d}s both`; }); }
+  else if (tipo === 'maquina') { const p = envolver(caja, true), d = Math.min(0.04, 1.3 / Math.max(1, p.length)); p.forEach((s, j) => { s.style.animation = `aAparecer .01s linear ${j * d}s both`; }); }
+}
+let animPendiente = 'desvanecer';
+function ponerTexto(html, anim) {
+  const zona = $('texto');
+  if (html !== textoActual) {
+    textoActual = html; animPendiente = anim || 'desvanecer';
+    zona.classList.add('salir');
+    setTimeout(() => { $('caja').innerHTML = textoActual; ajustar(); animar(animPendiente); zona.classList.remove('salir'); }, 130);
+  } else ajustar();
+}
+
+// ---------- Biblia ----------
+const capitulos = new Map();
+function capitulo(ver, l, c) {
+  const k = `${ver}/${l}/${c}`;
+  if (!capitulos.has(k)) capitulos.set(k, API.get(`/api/biblias/${ver}/${l}/${c}`).catch(() => { capitulos.delete(k); return null; }));
+  return capitulos.get(k);
+}
+let pedidoBiblia = 0;
+async function htmlBiblia(b) {
+  const n = ++pedidoBiblia;
+  const vers = [b.ver, b.ver2].filter(Boolean);
+  const caps = await Promise.all(vers.map(v => capitulo(v, b.l, b.c)));
+  if (n !== pedidoBiblia) return null; // ya se pidió otro versículo
+  return caps.filter(Boolean).map(cap => {
+    const t = cap.versiculos[b.v]; if (t == null) return '';
+    return `<div class="vers"><span class="num">${b.v + 1}</span>${escaparHTML(t)}<span class="ref">${escaparHTML(cap.libro)} ${cap.capitulo}:${b.v + 1} · ${escaparHTML(cap.abrev)}</span></div>`;
+  }).join('');
+}
+
+// ---------- recursos (foto / video / presentación) ----------
+let recursoActual = '', reinicioActual = -1;
+function ponerRecurso() {
+  const capa = $('recurso'), cont = $('recMedio');
+  const er = estado.modo === 'recurso' && estado.recurso;
+  const r = er && recursos.find(x => x.id === er.id);
+  capa.classList.toggle('on', !!r);
+  if (!r) {
+    if (recursoActual) { recursoActual = ''; setTimeout(() => { if (!recursoActual) vaciar(cont); }, 600); }
+    return;
+  }
+  capa.classList.toggle('llenar', r.ajuste === 'llenar');
+  $('recOscuro').style.opacity = (r.oscuro || 0) / 100;
+  const url = r.tipo === 'presentacion'
+    ? `/recursos/${r.archivo}/${String((er.p || 0) + 1).padStart(3, '0')}.png`
+    : '/recursos/' + encodeURIComponent(r.archivo);
+  if (url !== recursoActual) {
+    recursoActual = url; reinicioActual = (estado.medio && estado.medio.n) || 0;
+    let el;
+    if (r.tipo === 'video') {
+      el = document.createElement('video');
+      Object.assign(el, { src: url, playsInline: true, muted: vistaPrevia, preload: 'auto' });
+      if (vistaPrevia) el.setAttribute('muted', '');
+      el.addEventListener('loadeddata', () => medio(), { once: true });
+    } else { el = new Image(); el.src = url; el.decoding = 'async'; }
+    el.style.opacity = 0; el.style.transition = 'opacity .2s cubic-bezier(0.23, 1, 0.32, 1)';
+    const mostrar = () => { el.style.opacity = 1; [...cont.children].forEach(x => x !== el && setTimeout(() => quitar(x), 400)); };
+    if (r.tipo === 'video') el.addEventListener('loadeddata', mostrar, { once: true }); else el.onload = mostrar;
+    cont.appendChild(el);
+  }
+  medio();
+}
+function medio() {
+  const v = $('recMedio').querySelector('video:last-child'); if (!v) return;
+  const m = estado.medio || {};
+  if ((m.n || 0) !== reinicioActual) { reinicioActual = m.n || 0; v.currentTime = Math.min(m.t || 0, (v.duration || 1e9) - 0.2); }
+  v.loop = !!m.repetir;
+  if (!vistaPrevia) { v.volume = (m.vol ?? 100) / 100; v.muted = !!m.mudo; }
+  if (m.play === false) v.pause(); else v.play().catch(() => {});
+}
+function quitar(x) { if (x.tagName === 'VIDEO') { x.pause(); x.removeAttribute('src'); x.load(); } x.remove(); }
+function vaciar(cont) { [...cont.children].forEach(quitar); }
+
+// ---------- audio (suena en la PC; la vista previa del Control no suena) ----------
+let audio = null, audioActual = '', audioReinicio = -1;
+function desbloquearAudio() { if (audio && estado.audio && estado.audio.play) audio.play().catch(() => {}); }
+function ponerAudio() {
+  if (vistaPrevia) return;
+  const a = estado.audio, r = a && recursos.find(x => x.id === a.id);
+  if (!r) { if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); audio = null; } audioActual = ''; return; }
+  const url = '/recursos/' + encodeURIComponent(r.archivo);
+  if (url !== audioActual) {
+    if (audio) { audio.pause(); audio.removeAttribute('src'); }
+    audio = new Audio(url); audioActual = url; audioReinicio = a.n || 0;
+  }
+  if ((a.n || 0) !== audioReinicio) { audioReinicio = a.n || 0; audio.currentTime = 0; }
+  if (a.play) audio.play().catch(() => {}); else audio.pause();
+}
+
+// ---------- pintar todo ----------
+async function pintar() {
+  const modo = estado.modo || 'cancion';
+  let html = '', cant = '', anim = 'desvanecer';
+  if (modo === 'biblia' && estado.biblia && !estado.ocultarTexto) {
+    const h = await htmlBiblia(estado.biblia);
+    if (h === null) return;
+    html = h;
+  } else if (modo === 'cancion') {
+    const c = canciones.find(x => x.id === estado.cancionId);
+    const d = c ? diapositivas(c) : [];
+    const diap = d[Math.min(estado.seccion || 0, d.length - 1)];
+    html = (!estado.ocultarTexto && diap) ? diap.texto.map(t => `<span class="ln">${escaparHTML(t)}</span>`).join('') : '';
+    if (diap) anim = (estado.animCoro && /^\s*(coro|estribillo|refr)/i.test(diap.etiqueta || '')) ? estado.animCoro : (estado.animacion || 'desvanecer');
+    const quien = c && ((estado.cultoApp && estado.cultoApp.info && estado.cultoApp.info[c.id] && estado.cultoApp.info[c.id].cantante) || c.cantante);
+    cant = c && estado.mostrarCantante && !estado.ocultarTexto && quien ? '🎤 ' + quien : '';
+  } else if (modo === 'anuncio' && estado.anuncio && !estado.ocultarTexto) {
+    const a = estado.anuncio;
+    html = (a.titulo ? `<div class="anTit">${escaparHTML(a.titulo)}</div>` : '') +
+      `<div class="anTxt">${escaparHTML(a.texto).replace(/\n/g, '<br>')}</div>`;
+  }
+  ponerTexto(html, anim);
+  $('cantante').textContent = cant;
+  $('cantante').style.opacity = cant ? 1 : 0;
+  $('negro').classList.toggle('on', !!estado.negro);
+  $('oscurecer').style.opacity = html ? 1 : 0;
+  $('brillo').style.opacity = (100 - (estado.brillo || 100)) / 100;
+  ponerFondo(estado.fondo || null);
+  ponerRecurso();
+  ponerAudio();
+  ponerCinta();
+  const md = estado.saludoModo || 'arriba', xs = md === 'muro' ? estado.muro : estado.saludo;
+  const saludoVisible = !!xs && (!xs.hasta || xs.hasta > Date.now()) && ['led', 'ambos'].includes(estado.saludoDonde || 'led');
+  ponerSaludo({ saludo: estado.saludo, muro: estado.muro, modo: md, tam: estado.saludoTam, visible: saludoVisible });
+  $('capaSaludo').classList.toggle('conCinta', !!estado.cinta); // si corre la cinta, el saludo va encima de ella
+  if (saludoVisible) $('cantante').style.opacity = 0;            // y el nombre del cantante no queda debajo de la tarjeta
+  // con la tarjeta arriba o abajo, la letra se corre para que el saludo no la tape (y vuelve cuando se va)
+  clearTimeout(pintar._acomodo);
+  pintar._acomodo = setTimeout(() => acomodarLetra(saludoVisible && (md === 'arriba' || md === 'abajo') ? md : ''), 400);
+  tic();
+}
+
+// ---------- saludos del directo ----------
+const ponerSaludo = crearSaludo($('capaSaludo'));
+// Con la tarjeta arriba o abajo, la letra se corre lo justo para que el saludo no la tape (se mide la tarjeta real)
+function acomodarLetra(lado) {
+  const zona = $('texto'), card = document.querySelector('#capaSaludo .saludo'), H = window.innerHeight, margen = H * 0.02;
+  let top = '', bottom = '';
+  if (lado && card && card.offsetHeight) {
+    if (lado === 'arriba') top = Math.round(card.offsetTop + card.offsetHeight + margen) + 'px';
+    else bottom = Math.round(H - card.offsetTop + margen) + 'px';
+  }
+  if (zona.style.top === top && zona.style.bottom === bottom) return;
+  zona.style.top = top; zona.style.bottom = bottom;
+  ajustar();
+}
+
+// ---------- cronómetro (cuenta regresiva) ----------
+function restante(c) { return c.corre ? Math.max(0, Math.ceil((c.fin - Date.now()) / 1000)) : c.resto; }
+function reloj(s) { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; }
+function tic() {
+  const c = estado.crono, el = $('crono');
+  if (!c || c.oculto) { el.className = ''; return; }
+  const s = restante(c);
+  el.className = c.como + (s === 0 ? ' fin' : '');
+  el.querySelector('.ct').textContent = c.titulo || '';
+  el.querySelector('.cn').textContent = reloj(s);
+  el.querySelector('.ch').textContent = c.hasta || '';
+}
+setInterval(tic, 250);
+
+// ---------- cinta ----------
+let cintaActual = null, cintaX = 0, cintaUlt = 0;
+function ponerCinta() {
+  const t = estado.cinta || '', cont = $('cinta'), sp = cont.querySelector('span');
+  cont.classList.toggle('on', !!t);
+  // al quitarla, el texto se queda mientras la cinta baja (no desaparece de golpe)
+  if (t !== cintaActual) { cintaActual = t; if (t) { sp.textContent = t; cintaX = cont.clientWidth; } }
+}
+function moverCinta(ts) {
+  const cont = $('cinta'), sp = cont.querySelector('span');
+  const dt = cintaUlt ? Math.min(100, ts - cintaUlt) : 0; cintaUlt = ts;
+  if (cintaActual) {
+    cintaX -= dt * cont.clientHeight * 0.0022; // velocidad según el alto de la pantalla
+    if (cintaX < -sp.offsetWidth) cintaX = cont.clientWidth;
+    sp.style.transform = `translate(${cintaX}px,-50%)`;
+  }
+  requestAnimationFrame(moverCinta);
+}
+requestAnimationFrame(moverCinta);
+window.addEventListener('resize', ajustar);
+// vigilante: si el video de fondo se queda trabado, se vuelve a reproducir
+let ultimoTiempo = -1;
+setInterval(() => {
+  const v = document.querySelector('#fondos .fondo:last-child video'); if (!v) return;
+  if (!v.paused && v.currentTime === ultimoTiempo) { v.currentTime = 0; v.play().catch(() => {}); }
+  if (v.paused) v.play().catch(() => {});
+  ultimoTiempo = v.currentTime;
+}, 5000);
+
+escucharEventos({
+  estado: e => { estado = e; pintar(); },
+  canciones: async () => { canciones = await API.canciones(); textoActual = null; pintar(); },
+  recursos: async () => { recursos = await API.get('/api/recursos'); pintar(); }
+});
+Promise.all([API.canciones(), API.get('/api/recursos')]).then(([c, r]) => { canciones = c; recursos = r; textoActual = null; pintar(); });
+</script>
+</body>
+</html>
