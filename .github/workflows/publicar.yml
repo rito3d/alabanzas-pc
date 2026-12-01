@@ -6,7 +6,7 @@ name: Publicar MMM LED
 on:
   push:
     branches: [main]
-    paths: ['package.json']
+    paths: ['package.json', '.github/workflows/publicar.yml']
   workflow_dispatch:
 
 permissions:
