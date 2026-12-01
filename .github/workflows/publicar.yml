@@ -31,13 +31,20 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD/ppt.ps1", [ref]$null, [ref]$errores) | Out-Null
           if ($errores.Count) { $errores | ForEach-Object { Write-Error $_.ToString() }; exit 1 }
           Write-Output 'Script de PowerPoint sin errores'
-      - name: Crear la etiqueta de la versión (si no existe)
+      - name: Armar el instalador
+        run: npx electron-builder --win --x64 --publish never
+      - name: Publicar en Releases (una sola vez, con todos los archivos)
         shell: bash
-        run: |
-          V="v$(node -p "require('./package.json').version")"
-          if ! git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
-            git tag "$V" && git push origin "$V"
-          fi
-      - run: npx electron-builder --win --x64 --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="$(node -p "require('./package.json').version")"
+          # quitar publicaciones repetidas que quedaron sin latest.yml
+          gh api "repos/${{ github.repository }}/releases?per_page=30" --jq '.[] | select(([.assets[].name] | index("latest.yml")) | not) | .id' |
+            while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/releases/$id"; done
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" dist/latest.yml "dist/MMM-LED-Setup-$V.exe" "dist/MMM-LED-Setup-$V.exe.blockmap" --clobber
+          else
+            gh release create "v$V" dist/latest.yml "dist/MMM-LED-Setup-$V.exe" "dist/MMM-LED-Setup-$V.exe.blockmap" \
+              --title "$V" --notes "MMM LED $V" --target "${{ github.sha }}" --latest
+          fi
