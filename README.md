@@ -9,3 +9,10 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 4. La PC de la iglesia lo descarga sola y se instala al cerrar el programa.
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
+
+## Saludos desde Facebook (desde 1.6.0)
+En **Saludos → 📘 Conectar Facebook** se pega un token de la app de Meta "MMM LED COMMENTS"
+(Explorador de la API Graph, permisos `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`).
+Con el ID y la clave secreta de la app el permiso no vence (la clave secreta no se guarda).
+El programa lee los comentarios del directo en vivo de la página y el encargado elige cuáles salen en pantalla.
+El permiso queda solo en la PC, en `datos/facebook.json`.

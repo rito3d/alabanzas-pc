@@ -182,6 +182,15 @@
   .saludoMini .av { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #1877f2; display: flex; align-items: center; justify-content: center; font-weight: 700; }
   .saludoMini b { display: block; color: #ffd36b; font-weight: 700; } .saludoMini b small { color: var(--tenue); font-weight: 400; }
   .saludoMini span span, .saludoMini > span > span { display: block; }
+  .fbCaja { background: var(--panel2); border: 1px solid var(--borde); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .fbTit { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); margin: 4px 2px 0; }
+  .fbTit span { flex: 1; } .fbAncho { grid-column: 1 / -1; margin: 0 2px; }
+  .fbLista { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+  .fbFila { display: flex; align-items: center; gap: 10px; background: var(--panel2); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; }
+  .fbFila .av { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #1877f2; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .fbTxt { flex: 1; min-width: 0; } .fbTxt b { display: block; color: #ffd36b; } .fbTxt small { color: var(--tenue); font-weight: 400; margin-left: 4px; }
+  .fbTxt > span { display: block; overflow-wrap: anywhere; line-height: 1.35; }
+  .fbAcc { display: flex; gap: 4px; flex: none; }
   @media (max-width: 1250px) { .cuerpo { grid-template-columns: 250px 1fr 300px; } }
   /* ---------- en el celular: una sola columna (pantallas → LED → biblioteca) y botones grandes abajo ---------- */
   #barraMovil { display: none; }
@@ -466,7 +475,7 @@ function pintarMenu() {
   const n = t => recursos.filter(r => r.tipo === t).length || '';
   const hoyN = estado.listaCulto.length + estado.recursosHoy.length;
   const b = (id, ic, txt, num) => `<button data-s="${id}" class="${seccion === id ? 'activo' : ''}"><span class="ic">${ICONOS_MENU[id] ? svgIc(ICONOS_MENU[id]) : ic}</span>${txt}<span class="n">${num ?? ''}</span></button>`;
-  $('menu').innerHTML = '<div class="grupo">Culto</div>' + b('hoy', '⭐', 'Hoy', hoyN || '') + b('alabanzas', '🎵', 'Alabanzas', canciones.length) + b('biblia', '📖', 'Biblia') + b('anuncios', '📢', 'Anuncios', (estado.anuncios || []).length || '') + b('saludos', '💬', 'Saludos', (estado.saludos || []).length || '') + '<div class="grupo">Recursos</div>' +
+  $('menu').innerHTML = '<div class="grupo">Culto</div>' + b('hoy', '⭐', 'Hoy', hoyN || '') + b('alabanzas', '🎵', 'Alabanzas', canciones.length) + b('biblia', '📖', 'Biblia') + b('anuncios', '📢', 'Anuncios', (estado.anuncios || []).length || '') + b('saludos', '💬', 'Saludos', ((estado.saludos || []).length + fbPendientes().length) || '') + '<div class="grupo">Recursos</div>' +
     Object.entries(FORMATOS).map(([k, f]) => b(k, f.ic, f.titulo, n(f.tipo))).join('') + '<hr>' + b('fondos', '🌄', 'Fondos para la letra', fondos.length);
 }
 $('menu').onclick = e => {
@@ -1059,7 +1068,8 @@ function siguienteSaludo() {
 function pintarSaludosLado(L) {
   if (!L.querySelector('#saNom')) {
     L.innerHTML = `<div class="tit"><span>💬 Saludos del directo</span></div>
-      <p class="nota" style="margin-top:0">Copia el saludo de los comentarios de Facebook y pégalo aquí.</p>
+      <div id="fbCaja" class="fbCaja"></div>
+      <p class="nota" style="margin-top:0">O escríbelo aquí a mano:</p>
       <input id="saNom" maxlength="60" placeholder="Nombre (ej.: María Rodríguez)" style="width:100%">
       <input id="saLug" maxlength="60" placeholder="Desde dónde (opcional, ej.: Lima)" style="width:100%;margin-top:6px">
       <textarea id="saMsg" rows="3" maxlength="280" placeholder="Saludo (ej.: ¡Bendiciones a toda la iglesia!)" style="margin-top:6px;min-height:96px;font-family:inherit;font-size:14px"></textarea>
@@ -1107,6 +1117,7 @@ function pintarSaludosLado(L) {
   const dir = `http://localhost:${location.port || 80}/saludos`;
   $('saObs').innerHTML = donde === 'led' ? 'Los saludos salen abajo en la pantalla LED, sin tapar la letra.'
     : `<b>Para OBS</b>: agrega una fuente <b>Navegador</b> con la dirección <b style="user-select:all;color:var(--acento)">${dir}</b>, ancho 1920 y alto 1080. El fondo es transparente. <a href="#" id="saCopiar">Copiar dirección</a>`;
+  pintarFbCaja();
   const cp = $('saCopiar');
   if (cp) cp.onclick = e => { e.preventDefault(); const t = document.createElement('textarea'); t.value = dir; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); aviso('Dirección copiada ✔'); } catch {} t.remove(); };
 }
@@ -1122,9 +1133,11 @@ function pintarSaludosCentro() {
       <div class="pant saludoMini"><span class="av">${esc((x.n[0] || '?').toUpperCase())}</span><span style="min-width:0"><b>${esc(x.n)}${x.l ? ` <small>· desde ${esc(x.l)}</small>` : ''}</b><span>${esc(x.m)}</span></span>
         ${vivo ? '' : '<span class="acc"><button data-acc="quitar" title="Quitar de la cola">✕</button></span>'}</div>
       <div class="pie"><b>${vivo ? '<span class="vivoTxt">● </span>En pantalla' : esc(x.n)}</b></div></div>`;
-  $('rejilla').innerHTML = vivos.map(x => tarjeta(x, true)).join('') + (l.length ? l.map(x => tarjeta(x, false)).join('')
-    : (vivos.length ? '' : '<div class="vacio">No hay saludos en la cola.<br>Escribe uno a la izquierda y pulsa 💬 Mostrar ahora o ＋ A la cola.</div>'));
+  const fbHtml = htmlComentariosFb();
+  $('rejilla').innerHTML = fbHtml + (fbHtml ? '<div class="fbTit">💬 Cola de saludos</div>' : '') + vivos.map(x => tarjeta(x, true)).join('') + (l.length ? l.map(x => tarjeta(x, false)).join('')
+    : (vivos.length ? '' : '<div class="vacio" style="grid-column:1/-1">No hay saludos en la cola.<br>' + (fb && fb.conectado ? 'Pulsa 💬 o ＋ en un comentario de Facebook, o e' : 'E') + 'scribe uno a la izquierda y pulsa 💬 Mostrar ahora o ＋ A la cola.</div>'));
   $('rejilla').onclick = e => {
+    if (clicComentarioFb(e)) return;
     const d = e.target.closest('.diap'); if (!d || d.classList.contains('envivo')) return;
     const x = l.find(y => y.id === d.dataset.id); if (!x) return;
     const resto = l.filter(y => y.id !== x.id);
@@ -1135,6 +1148,125 @@ function pintarSaludosCentro() {
     }
     cambiar({ saludo: x, saludos: resto }).then(() => aviso('Saludo en pantalla 💬'));
   };
+}
+
+// =============== COMENTARIOS DEL DIRECTO DE FACEBOOK ===============
+// El servidor lee los comentarios del directo (API de Meta) y los manda aquí; el encargado elige cuáles salen.
+var fb = null;
+function fbPendientes() { return fb && fb.comentarios ? fb.comentarios.filter(c => !c.est) : []; }
+const fbSaludo = c => ({ n: c.n || 'Desde Facebook', l: '', m: c.m });
+const fbMarcar = (id, est) => API.post('/api/facebook/marcar', { id, est }).catch(() => {});
+const horaFb = t => { const d = new Date(String(t).replace(/([+-]\d\d)(\d\d)$/, '$1:$2')); return isNaN(d) ? '' : d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hour12: false }); };
+function alFacebook(r) {
+  const antes = fbPendientes().length; fb = r;
+  if (seccion === 'saludos') { pintarFbCaja(); pintarMenu(); if (!document.querySelector('#rejilla .fbFila:hover')) pintarCentro(); }
+  else if (fbPendientes().length > antes) pintarMenu();
+}
+function pintarFbCaja() {
+  const C = $('fbCaja'); if (!C) return;
+  if (!fb || !fb.conectado) {
+    C.innerHTML = `<div class="tit" style="margin:0 0 4px"><span>📘 Facebook</span></div>
+      <p class="nota" style="margin:0 0 8px">Trae solos los comentarios del directo de la página. Tú eliges cuáles salen en pantalla.</p>
+      <button class="prim" id="fbConectar" style="width:100%">📘 Conectar Facebook</button>`;
+    $('fbConectar').onclick = conectarFacebook; return;
+  }
+  const v = fb.video, hora = fb.ultima ? new Date(fb.ultima).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '';
+  const estadoTxt = !fb.escuchando ? '⏸ Detenido' : !v ? '🔎 Buscando un directo en vivo… (se revisa cada 15 s)' : `<span style="color:var(--peligro)">●</span> Leyendo ${v.auto ? 'el directo' : 'el video'}${v.titulo && v.titulo !== 'Video elegido' ? ' «' + esc(v.titulo) + '»' : ''}${hora ? ' · ' + hora : ''}`;
+  C.innerHTML = `<div class="tit" style="margin:0 0 4px"><span>📘 ${esc(fb.pagina || 'Facebook')}</span><button class="chico" id="fbAjustes" title="Ajustes de Facebook">⚙</button></div>
+    <div class="nota" style="margin:0 0 6px">${estadoTxt}</div>
+    ${fb.error ? `<div class="nota" style="color:var(--peligro);margin:0 0 6px">⚠ ${esc(fb.error)}</div>` : ''}
+    <div class="botones">${fb.escuchando ? '<button id="fbParar">⏸ Detener</button>' : '<button class="prim" id="fbEscuchar">▶ Leer el directo</button>'}<button id="fbOtro" title="Leer los comentarios de un video o publicación en particular">🔗 Otro video</button></div>
+    ${fb.auto ? '<div class="nota" style="margin:6px 0 0">Los comentarios nuevos pasan solos a la cola.</div>' : ''}`;
+  $('fbAjustes').onclick = ajustesFacebook;
+  if ($('fbEscuchar')) $('fbEscuchar').onclick = () => API.post('/api/facebook/escuchar', { on: true }).then(alFacebook).catch(e => aviso(e.message, true));
+  if ($('fbParar')) $('fbParar').onclick = () => API.post('/api/facebook/escuchar', { on: false }).then(alFacebook).catch(e => aviso(e.message, true));
+  $('fbOtro').onclick = () => {
+    const t = prompt('Pega el enlace del video del directo (o de la publicación) de Facebook:');
+    if (t && t.trim()) API.post('/api/facebook/escuchar', { on: true, enlace: t.trim() }).then(alFacebook).catch(e => aviso(e.message, true));
+  };
+}
+function htmlComentariosFb() {
+  if (!fb || !fb.conectado) return '';
+  const l = fbPendientes(), sinNombre = l.some(c => !c.n);
+  const filas = l.map(c => `<div class="fbFila" data-fb="${esc(c.id)}">
+      <span class="av">${esc(((c.n || '?')[0] || '?').toUpperCase())}</span>
+      <span class="fbTxt"><b>${c.n ? esc(c.n) : '<i class="tenue">sin nombre</i>'} <small>${horaFb(c.t)}</small></b><span>${esc(c.m)}</span></span>
+      <span class="fbAcc"><button class="chico prim" data-fa="ver" title="Mostrar en pantalla ahora">💬</button><button class="chico" data-fa="cola" title="Agregar a la cola">＋</button><button class="chico" data-fa="editar" title="Pasarlo al formulario para corregir el nombre o el texto">✎</button><button class="chico" data-fa="quitar" title="No mostrar este comentario">✕</button></span>
+    </div>`).join('');
+  return `<div class="fbTit"><span>📘 Comentarios de Facebook${l.length ? ' (' + l.length + ')' : ''}</span>${l.length ? '<button class="chico" data-fa="limpiar">Limpiar lista</button>' : ''}</div>
+    ${sinNombre ? '<div class="nota fbAncho">Facebook no envía algunos nombres mientras la app esté «Sin publicar». Usa ✎ para escribir el nombre.</div>' : ''}
+    <div class="fbLista">${filas || `<div class="vacio">${fb.escuchando ? 'Esperando comentarios…' : 'Pulsa ▶ Leer el directo (a la izquierda) cuando empiece la transmisión.'}</div>`}</div>`;
+}
+// devuelve true si el clic era en la lista de Facebook
+function clicComentarioFb(e) {
+  const b = e.target.closest('[data-fa]');
+  if (b && b.dataset.fa === 'limpiar') { if (confirm('¿Quitar todos los comentarios de la lista?')) API.post('/api/facebook/limpiar', {}); return true; }
+  const f = e.target.closest('.fbFila'); if (!f) return !!e.target.closest('.fbLista, .fbTit');
+  const c = fbPendientes().find(x => x.id === f.dataset.fb); if (!c || !b) return true;
+  const acc = b.dataset.fa;
+  if (acc === 'ver') {
+    if ((estado.saludoModo || 'arriba') === 'muro') mostrarMuro([fbSaludo(c)]); else mostrarSaludo(fbSaludo(c));
+    fbMarcar(c.id, 'mostrado');
+  } else if (acc === 'cola') {
+    cambiar({ saludos: (estado.saludos || []).concat(Object.assign({ id: 'fb' + c.id.replace(/\W/g, '').slice(-30) }, fbSaludo(c))) }).then(() => aviso('Agregado a la cola'));
+    fbMarcar(c.id, 'cola');
+  } else if (acc === 'editar') {
+    $('saNom').value = c.n; $('saLug').value = ''; $('saMsg').value = c.m; (c.n ? $('saMsg') : $('saNom')).focus();
+    fbMarcar(c.id, 'cola');
+  } else if (acc === 'quitar') fbMarcar(c.id, 'oculto');
+  return true;
+}
+function conectarFacebook() {
+  modalGrupo = true; ajustesId = null;
+  $('modalCaja').innerHTML = `<div class="cab">📘<span>Conectar Facebook</span><button class="chico" id="fCerrar">✖</button></div>
+    <ol class="nota" style="font-size:13px;padding-left:18px;margin:4px 0">
+      <li>Entra a <b>developers.facebook.com</b> → Herramientas → <b>Explorador de la API Graph</b>.</li>
+      <li>Arriba elige la app <b>MMM LED COMMENTS</b>.</li>
+      <li>Agrega los permisos <b>pages_show_list</b>, <b>pages_read_engagement</b> y <b>pages_read_user_content</b>.</li>
+      <li>Pulsa <b>Generate Access Token</b>, acepta y marca la <b>página de la iglesia</b>.</li>
+      <li>Copia el token (empieza con <b>EAA…</b>) y pégalo aquí.</li>
+    </ol>
+    <label>Token de acceso</label><textarea id="fToken" rows="3" autocomplete="off" spellcheck="false" placeholder="EAA…" style="font-family:monospace;font-size:12px"></textarea>
+    <label>Para que no venza <span class="tenue">(recomendado · Configuración de la app → Básica)</span></label>
+    <div class="dos"><div><input id="fApp" autocomplete="off" placeholder="Identificador de la app" value="1003784072799129"></div><div><input id="fSecreto" type="password" autocomplete="off" placeholder="Clave secreta de la app"></div></div>
+    <div class="nota">Sin la clave secreta, el token dura solo 1 hora. La clave secreta se usa una vez y no se guarda; el permiso queda guardado solo en esta PC.</div>
+    <div id="fPaginas"></div>
+    <div class="nota" id="fError" style="color:var(--peligro);min-height:18px"></div>
+    <div class="pieModal"><button id="fCancelar">Cancelar</button><button class="prim" id="fGuardar">Conectar</button></div>`;
+  $('modal').classList.remove('oculto');
+  $('fToken').focus();
+  $('fCerrar').onclick = $('fCancelar').onclick = cerrarAjustes;
+  const enviar = async paginaId => {
+    const token = $('fToken').value.trim(), secreto = $('fSecreto').value.trim();
+    if (!token) return $('fError').textContent = 'Pega el token';
+    $('fError').textContent = ''; $('fGuardar').textContent = 'Conectando…';
+    try {
+      const j = await API.post('/api/facebook/conectar', { token, appId: secreto ? $('fApp').value.trim() : '', secreto, paginaId });
+      $('fGuardar').textContent = 'Conectar';
+      if (j.elegir) {
+        $('fPaginas').innerHTML = '<label>¿Cuál es la página de la iglesia?</label><div class="chips">' + j.elegir.map(p => `<button class="chip" data-p="${esc(p.id)}">${esc(p.nombre)}</button>`).join('') + '</div>';
+        $('fPaginas').onclick = e => { const b = e.target.closest('[data-p]'); if (b) enviar(b.dataset.p); };
+        return;
+      }
+      cerrarAjustes(); aviso('Facebook conectado: ' + j.pagina + ' ✔');
+      fb = await API.get('/api/facebook'); pintarTodo();
+    } catch (e) { $('fError').textContent = e.message; $('fGuardar').textContent = 'Conectar'; }
+  };
+  $('fGuardar').onclick = () => enviar('');
+}
+function ajustesFacebook() {
+  modalGrupo = true; ajustesId = null;
+  $('modalCaja').innerHTML = `<div class="cab">📘<span>Facebook · ${esc(fb.pagina)}</span><button class="chico" id="fCerrar">✖</button></div>
+    <p class="nota" style="font-size:13px">${fb.largo ? 'El permiso no vence.' : '⚠ Este permiso dura poco (unas horas). Para que no venza, vuelve a conectar con el ID y la clave secreta de la app.'}</p>
+    <label>Comentarios nuevos</label>
+    <div class="seg" id="fAuto"><button data-v="0" class="${fb.auto ? '' : 'activo'}">Yo elijo cuáles</button><button data-v="1" class="${fb.auto ? 'activo' : ''}">Pasan solos a la cola</button></div>
+    <div class="nota">Con «Pasan solos a la cola» igual tienes que pulsar «Siguiente saludo»: nada sale en la pantalla sin que tú lo mandes.</div>
+    <div class="pieModal"><button id="fDesc" style="color:var(--peligro)">Desconectar</button><button id="fRe">Volver a conectar</button><button class="prim" id="fListo">Listo</button></div>`;
+  $('modal').classList.remove('oculto');
+  $('fCerrar').onclick = $('fListo').onclick = cerrarAjustes;
+  $('fAuto').onclick = e => { const b = e.target.closest('button'); if (!b) return; API.post('/api/facebook/opciones', { auto: b.dataset.v === '1' }); $('fAuto').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); };
+  $('fRe').onclick = conectarFacebook;
+  $('fDesc').onclick = () => { if (confirm('¿Desconectar Facebook de esta PC? Se borra el permiso guardado.')) API.post('/api/facebook/desconectar', {}).then(() => { cerrarAjustes(); fb = null; API.get('/api/facebook').then(alFacebook); }); };
 }
 
 // =============== CRONÓMETRO ===============
@@ -1811,7 +1943,8 @@ escucharEventos({
   recursos: cargarRecursos,
   cultos: cargarCultos,
   biblias: cargarBiblias,
-  nube: pintarNube
+  nube: pintarNube,
+  facebook: alFacebook
 });
 Promise.all([API.canciones(), API.estado(), API.get('/api/recursos'), API.get('/api/cultos'), API.fondos()]).then(([c, e, r, cu, f]) => {
   canciones = c; estado = e; recursos = r; cultos = cu; fondos = f;
@@ -1820,6 +1953,7 @@ Promise.all([API.canciones(), API.estado(), API.get('/api/recursos'), API.get('/
   pintarTodo();
 });
 cargarBiblias();
+API.get('/api/facebook').then(alFacebook).catch(() => {});
 </script>
 </body>
 </html>

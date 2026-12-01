@@ -1,7 +1,7 @@
 {
   "name": "alabanzas-mmm",
   "productName": "MMM LED",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "description": "MMM LED - Control y pantalla LED de la iglesia",
   "author": "Iglesia MMM",
   "main": "programa.js",
@@ -26,7 +26,7 @@
     "asar": false,
     "directories": { "output": "dist" },
     "files": [
-      "programa.js", "server.js", "sync.js", "config.js", "biblias.js", "recursos.js",
+      "programa.js", "server.js", "sync.js", "config.js", "biblias.js", "recursos.js", "facebook.js",
       "biblias/**", "public/**", "fondos/**", "icono.png", "icono.ico", "package.json"
     ],
     "win": {

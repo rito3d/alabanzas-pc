@@ -10,6 +10,7 @@ const vm = require('vm');
 const { crearNube, masNuevo } = require('./sync');
 const { crearRecursos } = require('./recursos');
 const { crearBiblias } = require('./biblias');
+const { crearFacebook } = require('./facebook');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -221,7 +222,28 @@ function emitir(tipo, datos) {
   if (tipo === 'estado') { const m = `event: saludo\ndata: ${datosSaludo()}\n\n`; for (const res of clientesSaludo) { try { res.write(m); } catch {} } }
 }
 setInterval(() => { for (const res of [...clientes, ...clientesSaludo]) { try { res.write(': ping\n\n'); } catch {} } }, 20000);
+// solo para el Control (los comentarios de Facebook no van a los celulares de los hermanos)
+function emitirControl(tipo, datos) {
+  const msg = `event: ${tipo}\ndata: ${JSON.stringify(datos)}\n\n`;
+  for (const res of clientes) if (res.esControl) { try { res.write(msg); } catch {} }
+}
 const esEstaPC = req => !req.headers['x-forwarded-for'] && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+
+// ---------- Comentarios del directo de Facebook ----------
+const facebook = crearFacebook({
+  archivo: path.join(DATOS, 'facebook.json'), url: process.env.URL_GRAPH,
+  alCambiar: r => emitirControl('facebook', r),
+  // opción "pasar solos a la cola": los comentarios nuevos entran a la cola de saludos
+  alComentarios(nuevos) {
+    const cola = (estado.saludos || []).slice();
+    for (const c of nuevos) {
+      if (cola.length >= 50) break;
+      cola.push({ id: 'fb' + c.id.replace(/\W/g, '').slice(-30), n: c.n || 'Desde Facebook', l: '', m: c.m });
+      c.est = 'cola';
+    }
+    estado.saludos = cola; guardarEstado(); emitir('estado', estado);
+  }
+});
 
 // ---------- Nube ----------
 const nube = crearNube({
@@ -432,6 +454,7 @@ const servidor = http.createServer(async (req, res) => {
     if (ruta === '/eventos') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write(`event: estado\ndata: ${JSON.stringify(estado)}\n\n`);
+      res.esControl = rol === 'control';
       clientes.add(res);
       req.on('close', () => clientes.delete(res));
       return;
@@ -653,6 +676,23 @@ const servidor = http.createServer(async (req, res) => {
       if (!c) return json(res, 404, { error: 'No existe' });
       res.setHeader('Cache-Control', 'max-age=86400');
       res.writeHead(200, { 'Content-Type': TIPOS['.json'] }); return res.end(JSON.stringify(c));
+    }
+
+    // --- comentarios del directo de Facebook (solo el encargado)
+    if (ruta.startsWith('/api/facebook')) {
+      if (rol !== 'control') return json(res, 403, { error: 'Solo el encargado de la pantalla puede hacer esto' });
+      try {
+        if (ruta === '/api/facebook' && req.method === 'GET') return json(res, 200, facebook.resumen());
+        if (req.method !== 'POST') return json(res, 404, { error: 'No existe' });
+        const b = await leerCuerpo(req, 8000);
+        if (ruta === '/api/facebook/conectar') return json(res, 200, await facebook.conectar(b));
+        if (ruta === '/api/facebook/desconectar') { facebook.desconectar(); return json(res, 200, { ok: true }); }
+        if (ruta === '/api/facebook/escuchar') return json(res, 200, facebook.escuchar({ on: !!b.on, enlace: b.enlace }));
+        if (ruta === '/api/facebook/marcar') return facebook.marcar(String(b.id || ''), String(b.est || '')) ? json(res, 200, { ok: true }) : json(res, 404, { error: 'Ese comentario ya no está' });
+        if (ruta === '/api/facebook/limpiar') { facebook.limpiar(); return json(res, 200, { ok: true }); }
+        if (ruta === '/api/facebook/opciones') { facebook.opciones(b); return json(res, 200, { ok: true }); }
+        return json(res, 404, { error: 'No existe' });
+      } catch (e) { return json(res, 400, { error: e.message }); }
     }
 
     // --- conectar esta PC al grupo de los celulares (mismo código = mismas alabanzas)
