@@ -21,6 +21,16 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - name: Sacar el script de PowerPoint
+        shell: bash
+        run: node -e 'const fs=require("fs");const m=/const SCRIPT_PPT = `([\s\S]*?)`;/.exec(fs.readFileSync("recursos.js","utf8"));fs.writeFileSync("ppt.ps1",m[1])'
+      - name: Revisar el script de PowerPoint (si tiene un error, no se publica nada)
+        shell: pwsh
+        run: |
+          $errores = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/ppt.ps1", [ref]$null, [ref]$errores) | Out-Null
+          if ($errores.Count) { $errores | ForEach-Object { Write-Error $_.ToString() }; exit 1 }
+          Write-Output 'Script de PowerPoint sin errores'
       - name: Crear la etiqueta de la versión (si no existe)
         shell: bash
         run: |

@@ -531,7 +531,12 @@ const servidor = http.createServer(async (req, res) => {
       if (!Array.isArray(estado.recursosHoy)) estado.recursosHoy = [];
       estado.recursosHoy = estado.recursosHoy.filter(x => x && (x.t === 'b' || (x.t === 'r' && recursos.buscar(x.id)))).slice(0, 200);
       const entero = (x, max) => Math.min(max, Math.max(0, parseInt(x) || 0));
-      if (estado.recurso) estado.recurso = recursos.buscar(String(estado.recurso.id)) ? { id: String(estado.recurso.id), p: entero(estado.recurso.p, 998) } : null;
+      if (estado.recurso) estado.recurso = recursos.buscar(String(estado.recurso.id)) ? { id: String(estado.recurso.id), p: entero(estado.recurso.p, 998), s: entero(estado.recurso.s, 30) } : null;
+      // presentación en pantalla: se recuerda dónde quedó, para seguir en el próximo culto
+      if (estado.modo === 'recurso' && estado.recurso && !estado.negro) {
+        const rp = recursos.buscar(estado.recurso.id);
+        if (rp && rp.tipo === 'presentacion') recursos.marcar(rp.id, estado.recurso.p);
+      }
       if (estado.biblia) { const b = estado.biblia; estado.biblia = b.ver ? { ver: String(b.ver), ver2: String(b.ver2 || ''), l: entero(b.l, 200), c: entero(b.c, 200), v: entero(b.v, 200) } : null; }
       if (estado.audio) estado.audio = { id: String(estado.audio.id), play: !!estado.audio.play, n: entero(estado.audio.n, 1e9) };
       const md = estado.medio || {};
@@ -591,6 +596,14 @@ const servidor = http.createServer(async (req, res) => {
       const { paginas } = await leerCuerpo(req, 2000);
       const r = recursos.terminarPaginas(m[1], paginas);
       return r ? json(res, 200, r) : json(res, 400, { error: 'No se pudo leer el PDF' });
+    }
+    if ((m = /^\/api\/recursos\/([\w-]+)\/reconvertir$/.exec(ruta)) && req.method === 'POST') {
+      try { return json(res, 200, await recursos.reconvertir(m[1])); } catch (e) { return json(res, 400, { error: e.message }); }
+    }
+    if ((m = /^\/api\/recursos\/([\w-]+)\/marcar$/.exec(ruta)) && req.method === 'POST') {
+      const { p } = await leerCuerpo(req, 2000);
+      const r = recursos.marcar(m[1], p, true);
+      return r ? json(res, 200, r) : json(res, 400, { error: 'No existe' });
     }
     if ((m = /^\/api\/recursos\/([\w-]+)\/a-fondo$/.exec(ruta)) && req.method === 'POST') {
       const n = recursos.aFondo(m[1], FONDOS);

@@ -270,6 +270,12 @@
   #previa { border-radius: 14px; border-color: var(--vivo); }
   #cronoNum { color: #FFC857; font-size: 44px; font-weight: 800; }
   input[type=range] { accent-color: var(--sel); }
+  .diap .pant .pasos { position: absolute; bottom: 6px; right: 6px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.75); color: #CFC4FF; z-index: 2; }
+  .diap .pant .aquiQuedo { position: absolute; bottom: 6px; left: 6px; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: var(--vivo); color: #1A0E05; z-index: 2; }
+  .diap.quedo { border-color: #B8642B; }
+  .cuerpo { grid-template-columns: 290px minmax(0, 1fr) 360px; }
+  @media (max-width: 1250px) { .cuerpo { grid-template-columns: 250px minmax(0, 1fr) 300px; } }
+  #cabCentro { flex-wrap: wrap; row-gap: 8px; } #accCentro { flex-wrap: wrap; justify-content: flex-end; }
   #modal .caja, #editor .caja { background: var(--panel); border-radius: 18px; }
   #modal, #editor { background: rgba(5,6,14,.78); }
   .diap .pant.anun { background: linear-gradient(135deg,#2A1A0E,#151829); }
@@ -860,7 +866,7 @@ const urlRec = r => '/recursos/' + encodeURIComponent(r.archivo);
 function miniatura(r) {
   if (r.tipo === 'imagen') return `<img src="${urlRec(r)}" loading="lazy" style="filter:brightness(${1 - (r.oscuro || 0) / 100})">`;
   if (r.tipo === 'video') return `<video src="${urlRec(r)}#t=1" muted preload="metadata" style="filter:brightness(${1 - (r.oscuro || 0) / 100})"></video><span class="ic" style="position:relative">▶</span>`;
-  if (r.tipo === 'presentacion') return r.paginas ? `<img src="/recursos/${r.archivo}/001.png" loading="lazy">` : '<span class="ic">📊</span>';
+  if (r.tipo === 'presentacion') return r.paginas ? `<img src="${imgPag(r, 0)}" loading="lazy">` : '<span class="ic">📊</span>';
   return `<span class="ic">${estado.audio && estado.audio.id === r.id && estado.audio.play ? '🔊' : '🎧'}</span>`;
 }
 function vivoRecurso(r) { return (estado.modo === 'recurso' && estado.recurso && estado.recurso.id === r.id) || (r.tipo === 'audio' && estado.audio && estado.audio.id === r.id); }
@@ -872,7 +878,7 @@ function pintarRecursosCentro() {
   cab(f.titulo + (cn ? ' · ' + cn : ''), l.length ? (f.tipo === 'audio' ? 'Haz clic para que suene en la PC (la pantalla no cambia)' : f.tipo === 'presentacion' ? 'Haz clic para abrir sus diapositivas' : 'Haz clic para ponerlo en la pantalla') : '');
   $('rejilla').innerHTML = l.length ? l.map(r => `
     <div class="diap ${vivoRecurso(r) ? 'envivo' : ''} ${selRecurso === r.id ? 'sel' : ''}" data-id="${r.id}">
-      <div class="pant">${miniatura(r)}${r.tipo === 'presentacion' ? `<span class="etq">${r.paginas} diap.</span>` : ''}
+      <div class="pant">${miniatura(r)}${r.tipo === 'presentacion' ? `<span class="etq">${r.paginas} diap.${r.ultima && r.ultima.p > 0 ? ' · 📍 ' + (r.ultima.p + 1) : ''}</span>` : ''}
         <span class="acc"><button data-acc="hoy" title="Hoy">${enHoy({ t: 'r', id: r.id }) ? '⭐' : '☆'}</button><button data-acc="editar" title="Opciones">⚙</button></span></div>
       <div class="pie"><b>${esc(r.nombre)}</b><span class="insignia ${r.permanente ? 'siempre' : ''}">${r.permanente ? '📌 Siempre' : '⏱ ' + tiempoRestante(r).replace('se borra ', '')}</span></div>
     </div>`).join('') : `<div class="vacio">No hay ${f.titulo.toLowerCase()}${cn ? ' en ' + esc(cn) : ''}.<br>Súbelos con el botón de la izquierda o arrástralos aquí.</div>`;
@@ -889,6 +895,16 @@ function pintarRecursosCentro() {
     v.closest('.diap').onmouseleave = () => v.pause();
   });
 }
+// imagen de una diapositiva (y de cada paso, si tiene animaciones: primero la pregunta, después la respuesta…)
+const pasosDe = (r, p) => Math.max(1, (r.pasos && r.pasos[p]) || 1);
+function imgPag(r, p, s) {
+  const n = String(p + 1).padStart(3, '0'), ult = pasosDe(r, p) - 1;
+  return `/recursos/${r.archivo}/${n}${s != null && s < ult ? '-' + (s + 1) : ''}.png?v=${r.v || 0}`;
+}
+function fechaCorta(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '';
+  return d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+}
 function usarRecurso(r, p) {
   if (r.tipo === 'audio') {
     const a = estado.audio;
@@ -897,7 +913,7 @@ function usarRecurso(r, p) {
   }
   if (r.tipo === 'presentacion' && p == null) { selRecurso = r.id; return pintarTodo(); }
   const nuevo = !(estado.recurso && estado.recurso.id === r.id);
-  cambiar({ modo: 'recurso', recurso: { id: r.id, p: p || 0 }, negro: false,
+  cambiar({ modo: 'recurso', recurso: { id: r.id, p: p || 0, s: 0 }, negro: false,
     medio: nuevo ? { play: true, n: ((estado.medio && estado.medio.n) || 0) + 1 } : estado.medio });
 }
 // una sola foto / video / audio, o las diapositivas de una presentación
@@ -910,12 +926,27 @@ function pintarRecursoCentro(r) {
     $('rejilla').innerHTML = `<div class="diap ${vivoRecurso(r) ? 'envivo' : ''}" data-id="${r.id}"><div class="pant">${miniatura(r)}</div><div class="pie"><b>${r.tipo === 'audio' ? 'Clic para que suene / pausar' : 'Clic para ponerlo en la pantalla'}</b></div></div>`;
     $('rejilla').onclick = e => { if (e.target.closest('.diap')) usarRecurso(r); };
   } else {
-    cab(r.nombre, `📊 ${r.paginas} diapositivas · ` + (r.permanente ? '📌 Siempre' : '⏱ ' + tiempoRestante(r)), volver + botonesNav);
     const vivo = estado.modo === 'recurso' && estado.recurso && estado.recurso.id === r.id;
-    $('rejilla').innerHTML = Array.from({ length: r.paginas }, (_, i) => `
-      <div class="diap ${vivo && estado.recurso.p === i ? 'envivo' : ''}" data-p="${i}">
-        <div class="pant"><img src="/recursos/${r.archivo}/${String(i + 1).padStart(3, '0')}.png" loading="lazy" style="filter:brightness(${1 - (r.oscuro || 0) / 100})"><span class="etq">${i + 1}</span><span class="tecla">${i < 9 ? i + 1 : ''}</span></div>
-      </div>`).join('');
+    const u = r.ultima && r.ultima.p > 0 && r.ultima.p < r.paginas ? r.ultima : null;
+    const conPasos = (r.pasos || []).filter(x => x > 1).length;
+    const marcarBtn = vivo ? '<button class="chico" id="marcarAqui" title="Guardar esta diapositiva como el lugar donde se quedó">📍 Marcar aquí</button>' : '';
+    const seguirBtn = u && !(vivo && estado.recurso.p === u.p) ? `<button class="chico prim" id="seguirDesde">📍 Seguir desde la ${u.p + 1}</button>` : '';
+    cab(r.nombre, `📊 ${r.paginas} diapositivas` + (conPasos ? ` · 🎬 ${conPasos} con pasos` : '') + ' · ' + (r.permanente ? '📌 Siempre' : '⏱ ' + tiempoRestante(r)) +
+      (u ? ` · <b style="color:var(--vivo)">📍 La última vez llegó a la diapositiva ${u.p + 1}</b> <span class="tenue">(${fechaCorta(u.fecha)})</span>` : ''),
+      volver + seguirBtn + marcarBtn + botonesNav);
+    $('rejilla').innerHTML = Array.from({ length: r.paginas }, (_, i) => {
+      const np = pasosDe(r, i), enV = vivo && estado.recurso.p === i;
+      return `
+      <div class="diap ${enV ? 'envivo' : ''} ${u && u.p === i ? 'quedo' : ''}" data-p="${i}">
+        <div class="pant"><img src="${imgPag(r, i)}" loading="lazy" style="filter:brightness(${1 - (r.oscuro || 0) / 100})"><span class="etq">${i + 1}</span><span class="tecla">${i < 9 ? i + 1 : ''}</span>
+          ${np > 1 ? `<span class="pasos">${enV ? `Paso ${(estado.recurso.s || 0) + 1} de ${np}` : `🎬 ${np} pasos`}</span>` : ''}
+          ${u && u.p === i ? '<span class="aquiQuedo">📍 Aquí se quedó</span>' : ''}</div>
+      </div>`; }).join('');
+    setTimeout(() => {
+      const sg = $('seguirDesde'); if (sg) sg.onclick = () => usarRecurso(r, u.p);
+      const mk = $('marcarAqui'); if (mk) mk.onclick = () => API.post('/api/recursos/' + r.id + '/marcar', { p: estado.recurso.p }).then(() => aviso('📍 Guardado: se quedó en la diapositiva ' + (estado.recurso.p + 1))).catch(e => aviso(e.message, true));
+      const q = $('rejilla').querySelector('.diap.quedo'); if (q && !vivo && !pintarRecursoCentro._visto) { pintarRecursoCentro._visto = r.id; q.scrollIntoView({ block: 'center' }); }
+    });
     $('rejilla').onclick = e => { const d = e.target.closest('.diap'); if (d) usarRecurso(r, +d.dataset.p); };
   }
   const v = $('volver'); if (v) v.onclick = () => { selRecurso = null; pintarTodo(); };
@@ -1365,7 +1396,7 @@ function pintarEnVivo() {
   let t = 'Nada en pantalla';
   if (estado.modo === 'recurso' && estado.recurso) {
     const r = recurso(estado.recurso.id);
-    if (r) t = `🔴 ${ICONO[r.tipo]} ${r.nombre}${r.tipo === 'presentacion' ? ` — ${estado.recurso.p + 1}/${r.paginas}` : ''}`;
+    if (r) t = `🔴 ${ICONO[r.tipo]} ${r.nombre}${r.tipo === 'presentacion' ? ` — ${estado.recurso.p + 1}/${r.paginas}` + (pasosDe(r, estado.recurso.p) > 1 ? ` · paso ${(estado.recurso.s || 0) + 1}/${pasosDe(r, estado.recurso.p)}` : '') : ''}`;
   } else if (estado.modo === 'biblia' && estado.biblia) t = '🔴 📖 ' + refBiblia(estado.biblia) + ' · ' + abrevDe(estado.biblia.ver);
   else if (estado.modo === 'anuncio' && estado.anuncio) t = '🔴 📢 ' + (estado.anuncio.titulo || estado.anuncio.texto.split('\n')[0]);
   else { const c = cancion(estado.cancionId); if (c) t = `🔴 🎵 ${c.titulo} — pantalla ${estado.seccion + 1}`; }
@@ -1528,6 +1559,7 @@ function pintarModal() {
     <div class="botones" style="margin-top:14px">
       <button id="rHoy">${enHoy({ t: 'r', id: r.id }) ? '⭐ Quitar de Hoy' : '☆ Agregar a Hoy'}</button>
       ${['imagen', 'video'].includes(r.tipo) ? '<button id="rFondo">🌄 Usar como fondo</button>' : ''}
+      ${r.tipo === 'presentacion' ? '<button id="rAnim" title="Vuelve a leer el PowerPoint para que lo que aparece al hacer clic salga paso a paso">🎬 Leer animaciones</button>' : ''}
     </div>
     <div class="pieModal"><button id="rBorrar" class="peligro">🗑 Borrar</button><button class="prim" id="rListo">Listo</button></div>`;
   const guardar = c => API.post('/api/recursos/' + r.id, c).catch(e => aviso(e.message, true));
@@ -1549,6 +1581,13 @@ function pintarModal() {
     guardar({ cultos: l });
   };
   $('rHoy').onclick = () => alternarHoy({ t: 'r', id: r.id });
+  const an = $('rAnim'); if (an) an.onclick = async () => {
+    an.disabled = true; an.textContent = '⏳ Leyendo el PowerPoint…';
+    try { const x = await API.post('/api/recursos/' + r.id + '/reconvertir', {}); const n = (x.pasos || []).filter(v => v > 1).length;
+      aviso(n ? `🎬 Listo: ${n} diapositiva${n === 1 ? '' : 's'} saldrán paso a paso` : 'Listo, pero el PowerPoint no tiene animaciones al hacer clic', !n);
+    } catch (e) { aviso(e.message, true); }
+    an.disabled = false; an.textContent = '🎬 Leer animaciones';
+  };
   const f = $('rFondo'); if (f) f.onclick = () => API.post('/api/recursos/' + r.id + '/a-fondo', {}).then(j => aviso('Ahora está en Fondos: ' + j.nombre)).catch(e => aviso(e.message, true));
   $('rBorrar').onclick = async () => { if (!confirm('¿Borrar "' + r.nombre + '" de la PC?')) return; await API.borrar('/api/recursos/' + r.id); if (selRecurso === r.id) selRecurso = null; cerrarAjustes(); };
 }
@@ -1662,8 +1701,11 @@ function mover(d) {
   if (estado.modo === 'recurso' && estado.recurso) {
     const r = recurso(estado.recurso.id);
     if (r && r.tipo === 'presentacion') {
-      const p = Math.max(0, Math.min(r.paginas - 1, (estado.recurso.p || 0) + d));
-      return cambiar({ recurso: { id: r.id, p } });
+      // primero los pasos de la diapositiva (pregunta → respuesta), después la siguiente
+      let p = estado.recurso.p || 0, st = estado.recurso.s || 0;
+      if (d > 0) { if (st < pasosDe(r, p) - 1) st++; else if (p < r.paginas - 1) { p++; st = 0; } }
+      else if (d < 0) { if (st > 0) st--; else if (p > 0) { p--; st = pasosDe(r, p) - 1; } }
+      return cambiar({ recurso: { id: r.id, p, s: st } });
     }
   }
   // alabanzas

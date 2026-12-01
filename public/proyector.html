@@ -224,7 +224,7 @@ function ponerRecurso() {
   capa.classList.toggle('llenar', r.ajuste === 'llenar');
   $('recOscuro').style.opacity = (r.oscuro || 0) / 100;
   const url = r.tipo === 'presentacion'
-    ? `/recursos/${r.archivo}/${String((er.p || 0) + 1).padStart(3, '0')}.png`
+    ? `/recursos/${r.archivo}/${String((er.p || 0) + 1).padStart(3, '0')}${(er.s || 0) < ((r.pasos && r.pasos[er.p || 0]) || 1) - 1 ? '-' + ((er.s || 0) + 1) : ''}.png?v=${r.v || 0}`
     : '/recursos/' + encodeURIComponent(r.archivo);
   if (url !== recursoActual) {
     recursoActual = url; reinicioActual = (estado.medio && estado.medio.n) || 0;

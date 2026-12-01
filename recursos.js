@@ -99,6 +99,9 @@ function crearRecursos({ carpeta, archivoDatos, alCambiar, alBorrar }) {
   }
 
   // ---------- PowerPoint -> imágenes (en Windows, con PowerPoint o WPS instalado) ----------
+  // Cada diapositiva se guarda como 001.png (completa). Si tiene animaciones "al hacer clic"
+  // (por ejemplo la pregunta y luego la respuesta), también se guarda cada paso: 001-1.png, 001-2.png…
+  // Así en la LED aparece poco a poco, igual que en PowerPoint.
   const SCRIPT_PPT = `
 $ErrorActionPreference = 'Stop'
 $app = $null
@@ -110,7 +113,48 @@ $antes = 0; try { $antes = $app.Presentations.Count } catch {}
 $pres = $app.Presentations.Open($env:PPT_ORIGEN, -1, 0, 0)
 $i = 1
 foreach ($s in $pres.Slides) {
-  $s.Export((Join-Path $env:PPT_DESTINO ('{0:D3}.png' -f $i)), 'PNG', 1920, 1080)
+  $base = Join-Path $env:PPT_DESTINO ('{0:D3}' -f $i)
+  $pasos = 1
+  try {
+    # efectos de entrada y salida, con el número de clic en que ocurren
+    $efs = @(); $clic = 0
+    foreach ($e in $s.TimeLine.MainSequence) {
+      if ($e.Timing.TriggerType -eq 1) { $clic++ }
+      $tipo = ''
+      if ($e.Exit -ne 0) { $tipo = 'salida' } elseif ($e.EffectType -ge 1 -and $e.EffectType -le 53) { $tipo = 'entrada' }
+      if ($tipo) {
+        $par = 0; try { $par = [int]$e.Paragraph } catch {}
+        $efs += [pscustomobject]@{ sh = $e.Shape; id = ('' + $e.Shape.Id + '-' + $par); par = $par; clic = $clic; tipo = $tipo }
+      }
+    }
+    $clics = @($efs | Where-Object { $_.clic -gt 0 } | ForEach-Object { $_.clic } | Sort-Object -Unique)
+    if ($clics.Count -gt 0) {
+      $ids = @($efs | ForEach-Object { $_.id } | Select-Object -Unique)
+      $orig = @{}
+      foreach ($k in $ids) {
+        $f = $efs | Where-Object { $_.id -eq $k } | Select-Object -First 1
+        if ($f.par -gt 0) { try { $orig[$k] = $f.sh.TextFrame2.TextRange.Paragraphs($f.par).Font.Fill.Transparency } catch { $orig[$k] = 0 } }
+      }
+      $limites = @(0) + $clics
+      for ($t = 0; $t -lt $limites.Count; $t++) {
+        $lim = $limites[$t]
+        foreach ($k in $ids) {
+          $mios = @($efs | Where-Object { $_.id -eq $k })
+          $ver = ($mios[0].tipo -ne 'entrada')
+          foreach ($f in $mios) { if ($f.clic -le $lim) { $ver = ($f.tipo -eq 'entrada') } }
+          $f = $mios[0]
+          try {
+            if ($f.par -gt 0) { $f.sh.TextFrame2.TextRange.Paragraphs($f.par).Font.Fill.Transparency = $(if ($ver) { $orig[$k] } else { 1 }) }
+            else { $f.sh.Visible = $(if ($ver) { -1 } else { 0 }) }
+          } catch {}
+        }
+        if ($t -lt $limites.Count - 1) { $s.Export(($base + '-' + ($t + 1) + '.png'), 'PNG', 1920, 1080) }
+      }
+      $pasos = $limites.Count
+    }
+  } catch { $pasos = 1 }
+  $s.Export(($base + '.png'), 'PNG', 1920, 1080)
+  Write-Output ('PASOS ' + $i + ' ' + $pasos)
   $i++
 }
 $pres.Close()
@@ -130,7 +174,11 @@ Write-Output ('LISTO ' + ($i - 1))
       p.on('close', () => {
         clearTimeout(t);
         const m = /LISTO (\d+)/.exec(salida);
-        if (m && +m[1] > 0) return ok({ paginas: +m[1] });
+        if (m && +m[1] > 0) {
+          const pasos = Array(+m[1]).fill(1), re = /PASOS (\d+) (\d+)/g; let x;
+          while ((x = re.exec(salida))) if (+x[1] >= 1 && +x[1] <= pasos.length) pasos[+x[1] - 1] = Math.max(1, Math.min(30, +x[2]));
+          return ok({ paginas: +m[1], pasos });
+        }
         ok({ error: /SIN_PROGRAMA/.test(salida) ? 'sin-programa' : salida.trim().split('\n').pop() || 'No se pudo convertir' });
       });
     });
@@ -158,7 +206,7 @@ Write-Output ('LISTO ' + ($i - 1))
         // PowerPoint: se convierte cada diapositiva en imagen
         const c = await convertirPPT(destino, rutaDe(r));
         if (c.paginas) {
-          r.paginas = c.paginas; r.listo = true; guardar(); alCambiar();
+          r.paginas = c.paginas; r.pasos = c.pasos; r.listo = true; guardar(); alCambiar();
           return ok({ recurso: r });
         }
         borrar(r.id);
@@ -167,6 +215,33 @@ Write-Output ('LISTO ' + ($i - 1))
           : 'No se pudo abrir la presentación: ' + c.error + '. Prueba guardarla como PDF y subir el PDF.'));
       });
     });
+  }
+  // volver a leer un PowerPoint ya subido (para sacar los pasos de las animaciones)
+  async function reconvertir(id) {
+    const r = buscar(id);
+    if (!r || r.tipo !== 'presentacion') throw new Error('No existe');
+    let orig = null;
+    try { orig = fs.readdirSync(rutaDe(r)).find(f => /^original\.(pptx?|ppsx?|odp)$/i.test(f)); } catch {}
+    if (!orig) throw new Error('Esta presentación vino de un PDF: los PDF no tienen animaciones. Sube el PowerPoint.');
+    const tmp = path.join(rutaDe(r), 'nuevo');
+    fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp);
+    const c = await convertirPPT(path.join(rutaDe(r), orig), tmp);
+    if (!c.paginas) { fs.rmSync(tmp, { recursive: true, force: true }); throw new Error(c.error === 'sin-programa' ? 'Hace falta PowerPoint o WPS en esta PC' : 'No se pudo abrir: ' + c.error); }
+    for (const f of fs.readdirSync(rutaDe(r))) if (/^\d{3}(-\d+)?\.png$/.test(f)) fs.rmSync(path.join(rutaDe(r), f), { force: true });
+    for (const f of fs.readdirSync(tmp)) fs.renameSync(path.join(tmp, f), path.join(rutaDe(r), f));
+    fs.rmSync(tmp, { recursive: true, force: true });
+    r.paginas = c.paginas; r.pasos = c.pasos; r.v = (r.v || 0) + 1;
+    guardar(); alCambiar();
+    return r;
+  }
+  // dónde se quedó una presentación (para seguir en el próximo culto)
+  function marcar(id, p, manual) {
+    const r = buscar(id); if (!r || r.tipo !== 'presentacion') return null;
+    p = Math.max(0, Math.min((r.paginas || 1) - 1, parseInt(p) || 0));
+    if (r.ultima && r.ultima.p === p && !manual) return r;
+    r.ultima = { p, fecha: new Date().toISOString(), manual: !!manual };
+    guardar(); alCambiar();
+    return r;
   }
   // PDF: el Control convierte cada página en imagen y la manda aquí
   function subirPagina(req, id, n) {
@@ -200,7 +275,7 @@ Write-Output ('LISTO ' + ($i - 1))
     return nombre;
   }
 
-  return { visibles, buscar, borrar, cambiar, subir, subirPagina, terminarPaginas, aFondo, quitarCulto, tipoDe };
+  return { visibles, buscar, borrar, cambiar, subir, subirPagina, terminarPaginas, aFondo, quitarCulto, tipoDe, reconvertir, marcar };
 }
 
 module.exports = { crearRecursos, FORMATOS, HORAS_TEMPORAL };
