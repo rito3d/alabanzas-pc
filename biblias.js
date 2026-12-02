@@ -4,7 +4,9 @@
 //    - Reina-Valera 1909 (español)
 //    - Louis Segond 1910 (francés)
 //  Se pueden agregar otras desde el Control (archivo .json o .xml):
-//  se guardan en datos/biblias
+//  se guardan en datos/biblias. Esas (por ejemplo la Reina-Valera 1960, que tiene
+//  derechos de autor) son SOLO PARA ESTA PC: no se envían a los celulares, a la nube
+//  ni a GitHub; el servidor solo las entrega al Control y a la LED de esta misma PC.
 // =============================================================
 const fs = require('fs');
 const path = require('path');
@@ -114,7 +116,8 @@ function crearBiblias({ incluidas, propias }) {
     fs.unlinkSync(a.arch); cache.delete(id); listaCache = null;
     return true;
   }
-  return { lista, capitulo, importar, borrar };
+  const esPropia = id => archivos().some(a => a.id === id && a.propia);
+  return { lista, capitulo, importar, borrar, esPropia };
 }
 
 module.exports = { crearBiblias };

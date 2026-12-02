@@ -5,3 +5,9 @@ BIBLIAS INCLUIDAS (dominio público)
 Para agregar otra Biblia (por ejemplo una que la iglesia tenga con licencia):
 en el Control → 📖 Biblia → botón ＋, y elige el archivo (.json o .xml Zefania).
 Se guarda en Documentos\Alabanzas MMM\datos\biblias
+
+BIBLIAS CON DERECHOS DE AUTOR (por ejemplo Reina-Valera 1960)
+  - El archivo NO va en esta carpeta ni en GitHub: se agrega solo en la PC de la iglesia,
+    desde el programa MMM LED (Control → 📖 Biblia → ＋).
+  - Queda guardada solo en esa PC y aparece con 🔒 en la lista.
+  - No llega a los celulares, a la nube ni a otros equipos, aunque entren con la clave de control.

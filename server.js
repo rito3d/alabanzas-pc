@@ -663,8 +663,12 @@ const servidor = http.createServer(async (req, res) => {
     }
 
     // --- Biblias
-    if (ruta === '/api/biblias' && req.method === 'GET') return json(res, 200, biblias.lista());
+    // las Biblias agregadas a mano (con derechos de autor, como la RVR1960) son solo para esta PC:
+    // no se muestran ni se entregan a los celulares ni a otro equipo, aunque entre con la clave de control
+    const bibliaPC = rol === 'control' && esEstaPC(req);
+    if (ruta === '/api/biblias' && req.method === 'GET') return json(res, 200, biblias.lista().filter(b => !b.propia || bibliaPC));
     if (ruta === '/api/biblias' && req.method === 'POST') {
+      if (!bibliaPC) return json(res, 403, { error: 'Las Biblias con derechos de autor solo se agregan en la PC de la iglesia, desde el programa MMM LED.' });
       try {
         const texto = await leerTexto(req, 60e6);
         const r = biblias.importar(nombreSeguro(url.searchParams.get('nombre')), texto);
@@ -672,12 +676,15 @@ const servidor = http.createServer(async (req, res) => {
       } catch (e) { return json(res, 400, { error: 'No se pudo agregar la Biblia: ' + e.message }); }
     }
     if ((m = /^\/api\/biblias\/([\w-]+)$/.exec(ruta)) && req.method === 'DELETE') {
+      if (!bibliaPC) return json(res, 403, { error: 'Solo desde la PC de la iglesia' });
       biblias.borrar(m[1]); emitir('biblias', {}); return json(res, 200, { ok: true });
     }
     if ((m = /^\/api\/biblias\/([\w-]+)\/(\d+)\/(\d+)$/.exec(ruta))) {
+      const propia = biblias.esPropia(m[1]);
+      if (propia && !bibliaPC) return json(res, 404, { error: 'No existe' });
       const c = biblias.capitulo(m[1], +m[2], +m[3]);
       if (!c) return json(res, 404, { error: 'No existe' });
-      res.setHeader('Cache-Control', 'max-age=86400');
+      res.setHeader('Cache-Control', propia ? 'private, no-store' : 'max-age=86400');
       res.writeHead(200, { 'Content-Type': TIPOS['.json'] }); return res.end(JSON.stringify(c));
     }
 

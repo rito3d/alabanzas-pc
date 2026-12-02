@@ -820,11 +820,11 @@ function pintarBibliaLado(L) {
   const b = verDe(bib.ver);
   if ($('libros')) return pintarLibros(); // ya está armado (no se pierde lo que se escribe en la cita)
   L.innerHTML = `<div class="tit"><span>📖 Biblia</span><button class="chico" id="agregarBiblia" title="Agregar otra Biblia (archivo .json o .xml)">＋</button></div>
-    <select id="selVer">${biblias.map(x => `<option value="${x.id}" ${x.id === bib.ver ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>
+    <select id="selVer">${biblias.map(x => `<option value="${x.id}" ${x.id === bib.ver ? 'selected' : ''}>${x.propia ? '🔒 ' : ''}${esc(x.nombre)}</option>`).join('')}</select>
     <select id="selVer2" style="margin-top:6px"><option value="">Sin segunda Biblia</option>${biblias.filter(x => x.id !== bib.ver).map(x => `<option value="${x.id}" ${x.id === bib.ver2 ? 'selected' : ''}>+ ${esc(x.nombre)} (las dos a la vez)</option>`).join('')}</select>
     <input id="cita" type="search" placeholder="Escribe la cita: Juan 3:16" style="margin-top:6px">
     <div class="scroll" id="libros" style="margin-top:8px"></div>
-    ${b.propia ? `<a href="#" id="borrarBiblia" class="nota" style="color:var(--tenue)">Quitar esta Biblia</a>` : ''}`;
+    ${b.propia ? `<p class="nota">🔒 <b>Solo en esta PC.</b> No llega a los celulares, a la nube ni a GitHub (tiene derechos de autor).</p><a href="#" id="borrarBiblia" class="nota" style="color:var(--tenue)">Quitar esta Biblia</a>` : ''}`;
   $('selVer').onchange = () => { bib.ver = $('selVer').value; if (bib.ver2 === bib.ver) bib.ver2 = ''; if (bib.l >= verDe(bib.ver).libros.length) { bib.l = 0; bib.c = 0; } guardarBib(); pintarTodo(); };
   $('selVer2').onchange = () => { bib.ver2 = $('selVer2').value; guardarBib(); if (estado.modo === 'biblia' && estado.biblia) cambiar({ biblia: Object.assign({}, estado.biblia, { ver: bib.ver, ver2: bib.ver2 }) }); };
   $('cita').onkeydown = e => { if (e.key === 'Enter') irACita($('cita').value); };
