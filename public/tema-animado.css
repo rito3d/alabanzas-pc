@@ -78,3 +78,45 @@ button:not(.chip):not(.rueda):not(:disabled):active { transform: scale(.97); }
   header.barra h1 .logo::after, .cuerpo > .col:last-child > .tarjeta:first-child::after, .diap.envivo::after { animation: none !important; }
   .diap:hover, .item:hover { transform: none; }
 }
+
+/* =============================================================
+   MODO CLARO del Control (mismo diseño; se cambia con el botón ☀️/🌙 de arriba)
+   ============================================================= */
+#btnTema { width: 36px; height: 36px; padding: 0 !important; border-radius: 50% !important; font-size: 17px; line-height: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+html.claro { --fondo: #eef0fa; --panel: #ffffff; --panel2: #f1f3fb; --borde: rgba(40,50,120,.14); --texto: #1b2038; --tenue: #5d6488; --vivo: #d97706; color-scheme: light; background: #eef0fa; }
+html.claro body { background: radial-gradient(900px 500px at 50% -10%, rgba(124,108,240,.28), transparent 60%), radial-gradient(700px 500px at 100% 110%, rgba(240,171,252,.3), transparent 60%), #eef0fa !important; color: var(--texto); }
+html.claro .orbe.o1 { background: radial-gradient(circle, rgba(129,140,248,.4), transparent 68%); }
+html.claro .orbe.o2 { background: radial-gradient(circle, rgba(240,171,252,.45), transparent 68%); }
+html.claro .tarjeta { background: #fff !important; border-color: rgba(40,50,120,.1) !important; box-shadow: 0 12px 30px rgba(60,70,150,.12) !important; }
+html.claro .tit { color: #4a5078 !important; }
+html.claro kbd { background: #e7eaf7; border-color: rgba(40,50,120,.2); color: #1b2038; }
+html.claro #menu { background: #f6f7fd !important; }
+html.claro #menu .grupo { color: #8a90b3 !important; }
+html.claro #menu button:not(.activo) { color: #3b4166 !important; }
+html.claro #menu button:not(.activo):hover { background: rgba(79,70,229,.08) !important; color: #1b2038 !important; }
+html.claro .chip { background: #eef0fa !important; color: #3b4166 !important; border-color: rgba(40,50,120,.14) !important; }
+html.claro .chip.activo, html.claro #cultosBarra .chip.activo { background: #6d5df5 !important; color: #fff !important; }
+html.claro #cultosBarra { background: #fff !important; border-color: rgba(40,50,120,.1) !important; }
+html.claro .seg { background: #eef0fa !important; border-color: rgba(40,50,120,.1) !important; }
+html.claro .seg button:not(.activo) { color: #3b4166 !important; }
+html.claro input, html.claro select, html.claro textarea { background: #f6f7fd !important; border-color: rgba(40,50,120,.16) !important; color: #1b2038 !important; }
+html.claro select option { background: #fff; color: #1b2038; }
+html.claro input::placeholder, html.claro textarea::placeholder { color: #8a90b3; }
+html.claro .diap { background: #fff !important; border-color: rgba(40,50,120,.1) !important; }
+html.claro .diap .pie { background: #f1f3fb !important; }
+html.claro .diap .pie b { color: #1b2038; }
+html.claro .item:hover { background: rgba(79,70,229,.07); }
+html.claro #hoyFijo .item:not(.envivo) .t b { color: #fff; }
+html.claro #hoyFijo .item.envivo { background: #fff !important; }
+html.claro #hoyFijo .item.envivo .t b { color: #1b2038; }
+html.claro #hoyFijo .item.envivo small { color: #5d6488 !important; }
+html.claro #cronoNum { color: #4f46e5 !important; }
+html.claro #cronoNum.fin { color: #e5484d !important; }
+html.claro #ctrlVideo, html.claro .qrCaja, html.claro .fbCaja, html.claro .fbFila { background: #f1f3fb; border-color: rgba(40,50,120,.14); }
+html.claro .fbTxt b { color: #b45309; }
+html.claro #modal .caja, html.claro #editor .caja { background: #fff !important; border-color: rgba(40,50,120,.14); box-shadow: 0 24px 60px rgba(40,50,110,.28); }
+html.claro #modal .solo { background: #f1f3fb; border-color: rgba(40,50,120,.14); }
+html.claro #edLetra { background: #f6f7fd; color: #1b2038; border-color: rgba(40,50,120,.16); }
+html.claro #modal, html.claro #editor { background: rgba(30,35,70,.45); }
+html.claro #barraMovil { background: rgba(238,240,250,.96); border-top-color: rgba(40,50,120,.14); }
+html.claro .ensayoAviso { background: rgba(79,70,229,.1); color: #1b2038; }
