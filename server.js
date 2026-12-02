@@ -504,7 +504,7 @@ const servidor = http.createServer(async (req, res) => {
       // los hermanos solo pueden armar la lista del culto; la pantalla la maneja el control
       const permitidos = rol === 'control'
         ? ['cancionId', 'seccion', 'fondo', 'negro', 'ocultarTexto', 'mostrarCantante', 'tamanoLetra', 'listaCulto',
-           'modo', 'recurso', 'medio', 'audio', 'biblia', 'brillo', 'recursosHoy', 'anuncios', 'anuncio', 'cinta', 'crono', 'animacion', 'animCoro', 'saludo', 'saludos', 'saludoDonde', 'saludoDur', 'saludoTam', 'saludoModo', 'muro']
+           'modo', 'recurso', 'medio', 'audio', 'biblia', 'brillo', 'recursosHoy', 'anuncios', 'anuncio', 'cinta', 'crono', 'animacion', 'animCoro', 'efectos', 'saludo', 'saludos', 'saludoDonde', 'saludoDur', 'saludoTam', 'saludoModo', 'muro']
         : ['listaCulto'];
       if (Object.keys(cambios).some(k => !permitidos.includes(k))) return json(res, 403, { error: 'Solo el encargado de la pantalla puede hacer esto' });
       if ('listaCulto' in cambios) cambios.listaCulto = (Array.isArray(cambios.listaCulto) ? cambios.listaCulto : [])
@@ -516,9 +516,17 @@ const servidor = http.createServer(async (req, res) => {
       estado.tamanoLetra = Math.min(200, Math.max(40, parseInt(estado.tamanoLetra) || 100));
       if (!['cancion', 'recurso', 'biblia', 'anuncio'].includes(estado.modo)) estado.modo = 'cancion';
       const txt = (x, max) => String(x == null ? '' : x).slice(0, max);
-      const ANIMS = ['desvanecer', 'subir', 'acercar', 'enfocar', 'palabras', 'maquina', 'brillo'];
+      const ANIMS = ['desvanecer', 'subir', 'acercar', 'enfocar', 'palabras', 'maquina', 'brillo', 'coro', 'barrido'];
       if (!ANIMS.includes(estado.animacion)) estado.animacion = 'desvanecer';
       if (estado.animCoro && !ANIMS.includes(estado.animCoro)) estado.animCoro = '';
+      // efectos de la LED (1.7.4): rótulo del cantante, versículo animado, anuncio en tarjeta, anillo del cronómetro
+      const ef = estado.efectos || {};
+      estado.efectos = {
+        cantante: ['rotulo', 'fijo', 'simple'].includes(ef.cantante) ? ef.cantante : 'rotulo',
+        biblia: ['versiculo', 'simple'].includes(ef.biblia) ? ef.biblia : 'versiculo',
+        anuncio: ['tarjeta', 'simple'].includes(ef.anuncio) ? ef.anuncio : 'tarjeta',
+        anillo: ef.anillo !== false
+      };
       estado.anuncios = (Array.isArray(estado.anuncios) ? estado.anuncios : []).filter(a => a && a.id)
         .map(a => ({ id: txt(a.id, 40), titulo: txt(a.titulo, 120), texto: txt(a.texto, 2000) })).slice(0, 100);
       estado.anuncio = estado.anuncio ? { titulo: txt(estado.anuncio.titulo, 120), texto: txt(estado.anuncio.texto, 2000) } : null;

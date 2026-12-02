@@ -512,6 +512,18 @@
   #menu button:not(.activo) { background: transparent !important; box-shadow: none !important; color: #b8bcd8 !important; }
   #menu button:not(.activo):hover { background: rgba(255,255,255,.06) !important; }
   #menu button.activo { background: linear-gradient(90deg, #8b7cf6, #6d5df5) !important; }
+  /* ===== 1.7.4 — movimientos del Control ===== */
+  #masEfectos { margin-top: 4px; }
+  #masEfectos summary { cursor: pointer; font-size: 13px; color: var(--tenue); padding: 6px 2px; list-style: none; }
+  #masEfectos summary::-webkit-details-marker { display: none; }
+  #masEfectos summary::after { content: ' ▾'; }
+  #masEfectos[open] summary::after { content: ' ▴'; }
+  #masEfectos .rango { margin-top: 6px; }
+  /* lo que está en la LED: el número late en rojo */
+  @keyframes pulsoVivo { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,.7); } 100% { box-shadow: 0 0 0 9px rgba(239,68,68,0); } }
+  #hoyFijo .item.envivo .num { width: 22px; height: 22px; flex: none; border-radius: 50%; background: #ef4444; color: #fff !important;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px; animation: pulsoVivo 1.6s ease-out infinite; }
+  @media (prefers-reduced-motion: reduce) { #hoyFijo .item.envivo .num { animation: none; } }
 </style>
 </head>
 <body>
@@ -577,6 +589,12 @@
       <div class="rango"><span>🔠 Letra</span><input type="range" id="tamano" min="50" max="160" step="5"><span id="tamanoV"></span></div>
       <div class="rango"><span>✨ Animación</span><select id="animacion" style="flex:1"></select></div>
       <div class="rango"><span>⭐ En el coro</span><select id="animCoro" style="flex:1"></select></div>
+      <details id="masEfectos"><summary>✨ Más efectos de la LED</summary>
+        <div class="rango"><span>🎤 Cantante</span><select id="efCantante" style="flex:1"><option value="rotulo">Rótulo que se va solo</option><option value="fijo">Rótulo que se queda</option><option value="simple">Texto simple (como antes)</option></select></div>
+        <div class="rango"><span>📖 Biblia</span><select id="efBiblia" style="flex:1"><option value="versiculo">Cita primero, luego el texto</option><option value="simple">Simple (como antes)</option></select></div>
+        <div class="rango"><span>📢 Anuncios</span><select id="efAnuncio" style="flex:1"><option value="tarjeta">Tarjeta con rebote suave</option><option value="simple">Simple (como antes)</option></select></div>
+        <div class="rango"><span>⏱ Cronómetro</span><select id="efAnillo" style="flex:1"><option value="1">Con anillo que se vacía</option><option value="0">Solo los números</option></select></div>
+      </details>
     </div>
     <div class="tarjeta" id="tarjCrono">
       <div class="tit"><span>⏱ Cronómetro</span><span id="cronoEstado" style="flex:none;text-transform:none;letter-spacing:0;font-weight:400"></span></div>
@@ -790,8 +808,16 @@ function pintarHoy(L) {
 function pintarHoyFijo() {
   const H = $('hoyFijo'); if (!H) return;
   const s0 = H.querySelector('.scroll'), y = s0 ? s0.scrollTop : 0;
+  // 1.7.4: se guarda dónde estaba cada fila para que, si cambia el orden, se deslice a su lugar
+  const antes = {}; H.querySelectorAll('.item[data-k]').forEach(f => { antes[f.dataset.k] = f.getBoundingClientRect().top; });
   pintarHoy(H);
   const s1 = H.querySelector('.scroll'); if (s1) s1.scrollTop = y;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  H.querySelectorAll('.item[data-k]').forEach(f => {
+    const a = antes[f.dataset.k]; if (a == null) return;
+    const d = a - f.getBoundingClientRect().top;
+    if (Math.abs(d) > 2 && Math.abs(d) < 600) f.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
+  });
 }
 setInterval(pintarHoyFijo, 60000); // "se borra en…"
 const claveHoy = x => x.t === 'r' ? 'r:' + x.id : `b:${x.ver}:${x.l}:${x.c}:${x.v}`;
@@ -1807,6 +1833,9 @@ function pintarEnVivo() {
   $('btnOcultar').classList.toggle('activo', !!estado.ocultarTexto);
   $('btnCantante').classList.toggle('activo', !!estado.mostrarCantante);
   $('animacion').value = estado.animacion || 'desvanecer'; $('animCoro').value = estado.animCoro || '';
+  const ef = estado.efectos || {};
+  $('efCantante').value = ef.cantante || 'rotulo'; $('efBiblia').value = ef.biblia || 'versiculo';
+  $('efAnuncio').value = ef.anuncio || 'tarjeta'; $('efAnillo').value = ef.anillo === false ? '0' : '1';
   $('tamano').value = estado.tamanoLetra || 100; $('tamanoV').textContent = (estado.tamanoLetra || 100) + '%';
   $('brillo').value = estado.brillo || 100; $('brilloV').textContent = (estado.brillo || 100) + '%';
   $('brilloInfo').textContent = (estado.brillo || 100) < 100 ? '🔅 ' + estado.brillo + '%' : '';
@@ -1853,7 +1882,13 @@ setInterval(() => {
   $('vTiempo').textContent = reloj(Math.floor(v.currentTime)); $('vDur').textContent = reloj(Math.floor(v.duration));
   $('vPos').value = Math.round(v.currentTime / v.duration * 1000);
 }, 300);
-const ANIMACIONES = { desvanecer: 'Desvanecer (suave)', subir: 'Subir línea por línea', acercar: 'Acercar', enfocar: 'Enfocar', palabras: 'Palabra por palabra', maquina: 'Máquina de escribir', brillo: 'Brillo dorado' };
+const ANIMACIONES = { desvanecer: 'Desvanecer (suave)', subir: 'Subir línea por línea', acercar: 'Acercar', enfocar: 'Enfocar', palabras: 'Palabra por palabra', maquina: 'Máquina de escribir', brillo: 'Brillo dorado', coro: 'Coro que se ilumina ✨', barrido: 'Barrido de luz ✨' };
+// 1.7.4: efectos de la LED (cantante, Biblia, anuncios, cronómetro)
+const cambiarEfecto = (k, v) => cambiar({ efectos: Object.assign({}, estado.efectos, { [k]: v }) });
+$('efCantante').onchange = () => cambiarEfecto('cantante', $('efCantante').value);
+$('efBiblia').onchange = () => cambiarEfecto('biblia', $('efBiblia').value);
+$('efAnuncio').onchange = () => cambiarEfecto('anuncio', $('efAnuncio').value);
+$('efAnillo').onchange = () => cambiarEfecto('anillo', $('efAnillo').value === '1');
 $('animacion').innerHTML = Object.entries(ANIMACIONES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 $('animCoro').innerHTML = '<option value="">Igual que el resto</option>' + Object.entries(ANIMACIONES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 $('animacion').onchange = () => cambiar({ animacion: $('animacion').value });

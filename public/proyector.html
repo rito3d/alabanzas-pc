@@ -74,6 +74,48 @@
     #caja, #caja .ln, #caja .pz { animation: aAparecer .2s ease both !important; }
     #cinta { transition: none; }
   }
+  /* ===== 1.7.4 — animaciones nuevas ===== */
+  @keyframes aCoroLetra { from { opacity: 0; transform: translateY(.35em) scale(.9); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes aCoroBrillo { 0%, 100% { text-shadow: 0 0 .25em rgba(0,0,0,.9), 0 .06em .12em rgba(0,0,0,.9); } 40% { text-shadow: 0 0 .35em #fbbf24, 0 0 .8em rgba(251,191,36,.75); } }
+  @keyframes aBarridoLn { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+  @keyframes aLuz { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @keyframes aPalabraBlur { from { opacity: 0; filter: blur(8px); transform: translateY(.3em); } to { opacity: 1; filter: none; transform: none; } }
+  @keyframes aPop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
+  @keyframes aTarjeta { 0% { opacity: 0; transform: translateY(30%) scale(.92); } 70% { opacity: 1; transform: translateY(-2%) scale(1.01); } 100% { opacity: 1; transform: none; } }
+  @keyframes aIcono { 0% { transform: rotate(-20deg) scale(.5); } 60% { transform: rotate(8deg) scale(1.1); } 100% { transform: none; } }
+  @keyframes aRotTxt { from { opacity: 0; transform: translateX(-1.5vh); } to { opacity: 1; transform: none; } }
+  @keyframes aTic { from { transform: translateY(-6%); opacity: .4; } to { transform: none; opacity: 1; } }
+  #luz { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); }
+  #luz.va { opacity: 1; animation: aLuz .7s ease-in-out both; }
+  .vers .ref.arriba { display: inline-block; font-size: .45em; background: #fbbf24; color: #2a1a00; text-shadow: none; padding: .15em .8em; border-radius: 99px; margin: 0 0 .6em; font-weight: 800; }
+  /* anuncio en tarjeta */
+  .anCard { display: inline-flex; align-items: center; gap: .7em; text-align: left; background: rgba(255,255,255,.12); border: .05em solid rgba(255,255,255,.28);
+            backdrop-filter: blur(10px); border-radius: .6em; padding: .7em 1em; }
+  .anCard .anIco { flex: none; width: 2.1em; height: 2.1em; border-radius: .5em; background: linear-gradient(180deg, #fbab4e, #f0782b); display: flex; align-items: center; justify-content: center; }
+  .anCard .anIco svg { width: 58%; height: 58%; }
+  .anCard .anTit { margin: 0 0 .15em; }
+  /* rótulo del cantante */
+  #rotulo { position: absolute; left: 4%; bottom: 7%; display: flex; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #fff; pointer-events: none; }
+  #rotulo .rb { width: .9vh; background: #fbbf24; border-radius: 1vh; transform: scaleY(0); transform-origin: bottom; transition: transform .3s ease-in .35s; }
+  #rotulo .rc { background: rgba(10,10,45,.78); backdrop-filter: blur(6px); padding: 1.4vh 3.2vh 1.6vh 2.4vh; border-radius: 0 1.6vh 1.6vh 0; clip-path: inset(0 100% 0 0); transition: clip-path .45s ease-in; }
+  #rotulo b { display: block; font-size: 4.6vh; line-height: 1.1; font-weight: 700; }
+  #rotulo span { display: block; font-size: 2.6vh; color: #ffd36b; font-weight: 600; }
+  #rotulo.on .rb { transform: none; transition: transform .35s var(--ease-out); }
+  #rotulo.on .rc { clip-path: inset(0 0 0 0); transition: clip-path .65s var(--ease-out) .25s; }
+  #rotulo.on b { animation: aRotTxt .5s var(--ease-out) .45s both; }
+  #rotulo.on span { animation: aRotTxt .5s var(--ease-out) .57s both; }
+  /* cronómetro con anillo */
+  #crono .anillo { display: contents; }
+  #crono .anillo svg { display: none; }
+  #crono.grande.conAnillo .anillo { display: block; position: relative; width: 52vh; height: 52vh; }
+  #crono.grande.conAnillo .anillo svg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  #crono.grande.conAnillo .cn { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15vh; }
+  #crono .cn.tic { animation: aTic .35s var(--ease-out); }
+  #crono.fin .anillo .arco { stroke: #ff6b5e; }
+  @media (prefers-reduced-motion: reduce) {
+    #luz.va, .anCard, .anIco, #rotulo b, #rotulo span, #crono .cn.tic { animation: none !important; }
+    #rotulo .rb, #rotulo .rc { transition: none !important; }
+  }
   #pista {
     position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.12);
     color: #fff; font: 16px system-ui; padding: 10px 16px; border-radius: 10px; transition: opacity .6s;
@@ -84,9 +126,11 @@
   <div class="capa" id="fondos"></div>
   <div class="capa" id="oscurecer"></div>
   <div id="texto"><div class="caja" id="caja"></div></div>
+  <div class="capa" id="luz"></div>
   <div id="cantante"></div>
+  <div id="rotulo"><div class="rb"></div><div class="rc"><b></b><span></span></div></div>
   <div class="capa" id="recurso"><div id="recMedio"></div><div class="capa" id="recOscuro"></div></div>
-  <div id="crono"><div class="ct"></div><div class="cn"></div><div class="ch"></div></div>
+  <div id="crono"><div class="ct"></div><div class="anillo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle class="arco" cx="50" cy="50" r="46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="0" style="transition:stroke-dashoffset .3s linear"/></svg><div class="cn"></div></div><div class="ch"></div></div>
   <div id="cinta"><span></span></div>
   <div class="capa" id="capaSaludo" style="pointer-events:none"></div>
   <div class="capa" id="brillo"></div>
@@ -180,6 +224,29 @@ function animar(tipo) {
   else if (tipo === 'subir') caja.querySelectorAll('.ln').forEach((l, j) => { l.style.animation = `aSubir .45s var(--ease-out) ${j * 0.07}s both`; });
   else if (tipo === 'palabras') { const p = envolver(caja, false), d = Math.min(0.09, 1.1 / Math.max(1, p.length)); p.forEach((s, j) => { s.style.animation = `aSubir .4s var(--ease-out) ${j * d}s both`; }); }
   else if (tipo === 'maquina') { const p = envolver(caja, true), d = Math.min(0.04, 1.3 / Math.max(1, p.length)); p.forEach((s, j) => { s.style.animation = `aAparecer .01s linear ${j * d}s both`; }); }
+  // 1.7.4: coro que se ilumina — letras que suben de un desenfoque y la línea brilla en dorado
+  else if (tipo === 'coro') {
+    const lns = [...caja.querySelectorAll('.ln')], p = envolver(caja, true), d = Math.min(0.028, 1.2 / Math.max(1, p.length));
+    p.forEach((s, j) => { s.style.animation = `aCoroLetra .6s var(--ease-out) ${j * d}s both`; });
+    lns.forEach((l, j) => { l.style.animation = `aCoroBrillo 1.4s ease-in-out ${0.6 + j * 0.35}s both`; });
+  }
+  // 1.7.4: barrido de luz — una franja cruza y la letra aparece detrás
+  else if (tipo === 'barrido') {
+    const luz = $('luz'); luz.classList.remove('va'); void luz.offsetWidth; luz.classList.add('va');
+    caja.querySelectorAll('.ln').forEach((l, j) => { l.style.animation = `aBarridoLn .65s var(--ease-out) ${0.12 + j * 0.12}s both`; });
+  }
+  // 1.7.4: versículo — la cita aparece primero y luego el texto palabra por palabra
+  else if (tipo === 'versiculo') {
+    caja.querySelectorAll('.ref.arriba').forEach(r => { r.style.animation = 'aPop .6s var(--ease-out) both'; });
+    const p = envolver(caja, false).filter(s => !s.closest('.ref')), d = Math.min(0.09, 2.2 / Math.max(1, p.length));
+    p.forEach((s, j) => { s.style.animation = `aPalabraBlur .7s var(--ease-out) ${0.5 + j * d}s both`; });
+  }
+  // 1.7.4: anuncio en tarjeta de vidrio con un rebote suave
+  else if (tipo === 'tarjeta') {
+    caja.querySelectorAll('.anCard').forEach(c => { c.style.animation = 'aTarjeta .8s var(--ease-out) both'; });
+    caja.querySelectorAll('.anIco').forEach(c => { c.style.animation = 'aIcono .7s var(--ease-out) .3s both'; });
+    caja.querySelectorAll('.anTit, .anTxt').forEach((c, j) => { c.style.animation = `aSubir .5s var(--ease-out) ${0.45 + j * 0.12}s both`; });
+  }
 }
 let animPendiente = 'desvanecer';
 function ponerTexto(html, anim) {
@@ -204,9 +271,12 @@ async function htmlBiblia(b) {
   const vers = [b.ver, b.ver2].filter(Boolean);
   const caps = await Promise.all(vers.map(v => capitulo(v, b.l, b.c)));
   if (n !== pedidoBiblia) return null; // ya se pidió otro versículo
+  const arriba = (estado.efectos || {}).biblia !== 'simple'; // 1.7.4: con el versículo animado, la cita va arriba
   return caps.filter(Boolean).map(cap => {
     const t = cap.versiculos[b.v]; if (t == null) return '';
-    return `<div class="vers"><span class="num">${b.v + 1}</span>${escaparHTML(t)}<span class="ref">${escaparHTML(cap.libro)} ${cap.capitulo}:${b.v + 1} · ${escaparHTML(cap.abrev)}</span></div>`;
+    const ref = `${escaparHTML(cap.libro)} ${cap.capitulo}:${b.v + 1} · ${escaparHTML(cap.abrev)}`;
+    if (arriba) return `<div class="vers"><span class="ref arriba">${ref}</span><br><span class="num">${b.v + 1}</span>${escaparHTML(t)}</div>`;
+    return `<div class="vers"><span class="num">${b.v + 1}</span>${escaparHTML(t)}<span class="ref">${ref}</span></div>`;
   }).join('');
 }
 
@@ -272,27 +342,35 @@ function ponerAudio() {
 // ---------- pintar todo ----------
 async function pintar() {
   const modo = estado.modo || 'cancion';
-  let html = '', cant = '', anim = 'desvanecer';
+  let html = '', cant = '', anim = 'desvanecer', quien = '', tituloCancion = '';
+  const ef = estado.efectos || {};
   if (modo === 'biblia' && estado.biblia && !estado.ocultarTexto) {
     const h = await htmlBiblia(estado.biblia);
     if (h === null) return;
     html = h;
+    if (ef.biblia !== 'simple') anim = 'versiculo';
   } else if (modo === 'cancion') {
     const c = canciones.find(x => x.id === estado.cancionId);
     const d = c ? diapositivas(c) : [];
     const diap = d[Math.min(estado.seccion || 0, d.length - 1)];
     html = (!estado.ocultarTexto && diap) ? diap.texto.map(t => `<span class="ln">${escaparHTML(t)}</span>`).join('') : '';
     if (diap) anim = (estado.animCoro && /^\s*(coro|estribillo|refr)/i.test(diap.etiqueta || '')) ? estado.animCoro : (estado.animacion || 'desvanecer');
-    const quien = c && ((estado.cultoApp && estado.cultoApp.info && estado.cultoApp.info[c.id] && estado.cultoApp.info[c.id].cantante) || c.cantante);
+    quien = c && ((estado.cultoApp && estado.cultoApp.info && estado.cultoApp.info[c.id] && estado.cultoApp.info[c.id].cantante) || c.cantante);
     cant = c && estado.mostrarCantante && !estado.ocultarTexto && quien ? '🎤 ' + quien : '';
+    tituloCancion = c ? c.titulo : '';
   } else if (modo === 'anuncio' && estado.anuncio && !estado.ocultarTexto) {
     const a = estado.anuncio;
     html = (a.titulo ? `<div class="anTit">${escaparHTML(a.titulo)}</div>` : '') +
       `<div class="anTxt">${escaparHTML(a.texto).replace(/\n/g, '<br>')}</div>`;
+    if (ef.anuncio !== 'simple') {
+      html = `<div class="anCard"><div class="anIco"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></div><div>${html}</div></div>`;
+      anim = 'tarjeta';
+    }
   }
   ponerTexto(html, anim);
-  $('cantante').textContent = cant;
-  $('cantante').style.opacity = cant ? 1 : 0;
+  const conRotulo = !!cant && ef.cantante !== 'simple';
+  $('cantante').textContent = conRotulo ? '' : cant;
+  $('cantante').style.opacity = cant && !conRotulo ? 1 : 0;
   $('negro').classList.toggle('on', !!estado.negro);
   $('oscurecer').style.opacity = html ? 1 : 0;
   $('brillo').style.opacity = (100 - (estado.brillo || 100)) / 100;
@@ -305,10 +383,27 @@ async function pintar() {
   ponerSaludo({ saludo: estado.saludo, muro: estado.muro, modo: md, tam: estado.saludoTam, visible: saludoVisible });
   $('capaSaludo').classList.toggle('conCinta', !!estado.cinta); // si corre la cinta, el saludo va encima de ella
   if (saludoVisible) $('cantante').style.opacity = 0;            // y el nombre del cantante no queda debajo de la tarjeta
+  ponerRotulo(conRotulo && !saludoVisible ? quien : '', tituloCancion, ef.cantante === 'fijo');
   // con la tarjeta arriba o abajo, la letra se corre para que el saludo no la tape (y vuelve cuando se va)
   clearTimeout(pintar._acomodo);
   pintar._acomodo = setTimeout(() => acomodarLetra(saludoVisible && (md === 'arriba' || md === 'abajo') ? md : ''), 400);
   tic();
+}
+
+// ---------- 1.7.4: rótulo del cantante (entra deslizándose y, si no es fijo, se va a los 8 segundos) ----------
+let rotuloClave = '', rotuloT;
+function ponerRotulo(nombre, titulo, fijo) {
+  const r = $('rotulo'), clave = nombre ? nombre + '|' + titulo : '';
+  if (clave === rotuloClave) return;
+  rotuloClave = clave; clearTimeout(rotuloT);
+  r.classList.remove('on');
+  if (!clave) return;
+  setTimeout(() => {
+    if (rotuloClave !== clave) return;
+    r.querySelector('b').textContent = nombre; r.querySelector('span').textContent = titulo;
+    void r.offsetWidth; r.classList.add('on');
+    if (!fijo) rotuloT = setTimeout(() => r.classList.remove('on'), 8000);
+  }, r.querySelector('b').textContent ? 700 : 0); // si había otro nombre, primero sale y luego entra el nuevo
 }
 
 // ---------- saludos del directo ----------
@@ -333,9 +428,14 @@ function tic() {
   const c = estado.crono, el = $('crono');
   if (!c || c.oculto) { el.className = ''; return; }
   const s = restante(c);
-  el.className = c.como + (s === 0 ? ' fin' : '');
+  const anillo = (estado.efectos || {}).anillo !== false;
+  el.className = c.como + (s === 0 ? ' fin' : '') + (anillo ? ' conAnillo' : '');
   el.querySelector('.ct').textContent = c.titulo || '';
-  el.querySelector('.cn').textContent = reloj(s);
+  const cn = el.querySelector('.cn'), txt = reloj(s);
+  if (cn.textContent !== txt) { cn.textContent = txt; if (s > 0) { cn.classList.remove('tic'); void cn.offsetWidth; cn.classList.add('tic'); } }
+  // 1.7.4: el anillo dorado se va vaciando
+  const total = c.total || 1, quedan = c.corre ? Math.max(0, (c.fin - Date.now()) / 1000) : (c.resto || 0);
+  el.querySelector('.arco').style.strokeDashoffset = (289.03 * (1 - Math.min(1, quedan / total))).toFixed(2);
   el.querySelector('.ch').textContent = c.hasta || '';
 }
 setInterval(tic, 250);
