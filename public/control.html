@@ -600,6 +600,8 @@
         <div class="rango"><span>📖 Biblia</span><select id="efBiblia" style="flex:1"><option value="versiculo">Cita primero, luego el texto</option><option value="simple">Simple (como antes)</option></select></div>
         <div class="rango"><span>📢 Anuncios</span><select id="efAnuncio" style="flex:1"><option value="tarjeta">Tarjeta con rebote suave</option><option value="simple">Simple (como antes)</option></select></div>
         <div class="rango"><span>⏱ Cronómetro</span><select id="efAnillo" style="flex:1"><option value="1">Con anillo que se vacía</option><option value="0">Solo los números</option></select></div>
+        <div class="rango"><span>🎞 Transición</span><select id="efTransicion" style="flex:1" title="Cómo cambia la LED entre fotos, videos, presentaciones y alabanzas. Cada archivo puede tener la suya (⚙)."></select></div>
+        <div class="rango"><span>⏱ Duración</span><input type="range" id="efTransDur" min="300" max="2000" step="100" style="flex:1"><span id="efTransDurV" style="min-width:42px;text-align:right"></span></div>
       </details>
     </div>
     <div class="tarjeta" id="tarjCrono">
@@ -1885,6 +1887,9 @@ function pintarEnVivo() {
   const ef = estado.efectos || {};
   $('efCantante').value = ef.cantante || 'rotulo'; $('efBiblia').value = ef.biblia || 'versiculo';
   $('efAnuncio').value = ef.anuncio || 'tarjeta'; $('efAnillo').value = ef.anillo === false ? '0' : '1';
+  $('efTransicion').value = ef.transicion || 'fundido';
+  if (document.activeElement !== $('efTransDur')) $('efTransDur').value = ef.transDur || 600;
+  $('efTransDurV').textContent = ((ef.transDur || 600) / 1000).toFixed(1).replace('.', ',') + ' s';
   $('tamano').value = estado.tamanoLetra || 100; $('tamanoV').textContent = (estado.tamanoLetra || 100) + '%';
   $('brillo').value = estado.brillo || 100; $('brilloV').textContent = (estado.brillo || 100) + '%';
   $('brilloInfo').textContent = (estado.brillo || 100) < 100 ? '🔅 ' + estado.brillo + '%' : '';
@@ -1931,6 +1936,9 @@ setInterval(() => {
   $('vTiempo').textContent = reloj(Math.floor(v.currentTime)); $('vDur').textContent = reloj(Math.floor(v.duration));
   $('vPos').value = Math.round(v.currentTime / v.duration * 1000);
 }, 300);
+// 1.8.0: transiciones entre fotos, videos, presentaciones y el resto de la LED
+const TRANSICIONES = { ninguna: 'Ninguna (corte directo)', fundido: 'Fundido', barrido: 'Barrido de luz ✨', zoom: 'Zoom suave', negro: 'Por negro', tarjeta: 'Tarjeta de título ✨' };
+const opcionesTrans = sel => Object.entries(TRANSICIONES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v}</option>`).join('');
 const ANIMACIONES = { desvanecer: 'Desvanecer (suave)', subir: 'Subir línea por línea', acercar: 'Acercar', enfocar: 'Enfocar', palabras: 'Palabra por palabra', maquina: 'Máquina de escribir', brillo: 'Brillo dorado', coro: 'Coro que se ilumina ✨', barrido: 'Barrido de luz ✨' };
 // 1.7.4: efectos de la LED (cantante, Biblia, anuncios, cronómetro)
 const cambiarEfecto = (k, v) => cambiar({ efectos: Object.assign({}, estado.efectos, { [k]: v }) });
@@ -1938,6 +1946,9 @@ $('efCantante').onchange = () => cambiarEfecto('cantante', $('efCantante').value
 $('efBiblia').onchange = () => cambiarEfecto('biblia', $('efBiblia').value);
 $('efAnuncio').onchange = () => cambiarEfecto('anuncio', $('efAnuncio').value);
 $('efAnillo').onchange = () => cambiarEfecto('anillo', $('efAnillo').value === '1');
+$('efTransicion').innerHTML = opcionesTrans('fundido');
+$('efTransicion').onchange = () => cambiarEfecto('transicion', $('efTransicion').value);
+$('efTransDur').oninput = () => { $('efTransDurV').textContent = ($('efTransDur').value / 1000).toFixed(1).replace('.', ',') + ' s'; clearTimeout($('efTransDur')._t); $('efTransDur')._t = setTimeout(() => cambiarEfecto('transDur', +$('efTransDur').value), 200); };
 $('animacion').innerHTML = Object.entries(ANIMACIONES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 $('animCoro').innerHTML = '<option value="">Igual que el resto</option>' + Object.entries(ANIMACIONES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 $('animacion').onchange = () => cambiar({ animacion: $('animacion').value });
@@ -2040,7 +2051,9 @@ function pintarModal() {
     ${visual ? `<label>Cómo se ve en la LED</label>
     <div class="rango" style="margin-top:0"><span>🌑 Oscurecer</span><input type="range" id="rOscuro" min="0" max="80" step="5" value="${r.oscuro || 0}"><span id="rOscuroV">${r.oscuro || 0}%</span></div>
     <div class="nota">Para fotos con mucho blanco: la pantalla no encandila y el predicador no sale oscuro en la cámara.</div>
-    <div class="seg" id="rAjuste" style="margin-top:6px"><button data-v="contener" class="${r.ajuste !== 'llenar' ? 'activo' : ''}">Completa</button><button data-v="llenar" class="${r.ajuste === 'llenar' ? 'activo' : ''}">Llenar pantalla</button></div>` : ''}
+    <div class="seg" id="rAjuste" style="margin-top:6px"><button data-v="contener" class="${r.ajuste !== 'llenar' ? 'activo' : ''}">Completa</button><button data-v="llenar" class="${r.ajuste === 'llenar' ? 'activo' : ''}">Llenar pantalla</button></div>
+    <div class="rango" style="margin-top:10px"><span>🎞 Al entrar</span><select id="rTrans" style="flex:1"><option value=""${r.trans ? '' : ' selected'}>La general (${TRANSICIONES[(estado.efectos || {}).transicion || 'fundido']})</option>${opcionesTrans(r.trans)}</select></div>
+    <div class="nota">Cómo aparece este archivo en la pantalla. Para ver cómo queda, muéstralo en la vista previa.</div>` : ''}
     <div class="botones" style="margin-top:14px">
       <button id="rHoy">${enHoy({ t: 'r', id: r.id }) ? '⭐ Quitar de Hoy' : '☆ Agregar a Hoy'}</button>
       ${['imagen', 'video'].includes(r.tipo) ? '<button id="rFondo">🌄 Usar como fondo</button>' : ''}
@@ -2067,6 +2080,7 @@ function pintarModal() {
     const l = r.cultos.includes(b.dataset.c) ? r.cultos.filter(x => x !== b.dataset.c) : r.cultos.concat(b.dataset.c);
     guardar({ cultos: l });
   };
+  const trSel = $('rTrans'); if (trSel) trSel.onchange = () => guardar({ trans: trSel.value });
   $('rHoy').onclick = () => alternarHoy({ t: 'r', id: r.id });
   const an = $('rAnim'); if (an) an.onclick = async () => {
     an.disabled = true; an.textContent = '⏳ Leyendo el PowerPoint…';

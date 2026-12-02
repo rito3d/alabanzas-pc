@@ -533,6 +533,7 @@ const servidor = http.createServer(async (req, res) => {
       estado.tamanoLetra = Math.min(200, Math.max(40, parseInt(estado.tamanoLetra) || 100));
       if (!['cancion', 'recurso', 'biblia', 'anuncio'].includes(estado.modo)) estado.modo = 'cancion';
       const txt = (x, max) => String(x == null ? '' : x).slice(0, max);
+      const TRANS = ['ninguna', 'fundido', 'barrido', 'zoom', 'negro', 'tarjeta'];
       const ANIMS = ['desvanecer', 'subir', 'acercar', 'enfocar', 'palabras', 'maquina', 'brillo', 'coro', 'barrido'];
       if (!ANIMS.includes(estado.animacion)) estado.animacion = 'desvanecer';
       if (estado.animCoro && !ANIMS.includes(estado.animCoro)) estado.animCoro = '';
@@ -542,7 +543,10 @@ const servidor = http.createServer(async (req, res) => {
         cantante: ['rotulo', 'fijo', 'simple'].includes(ef.cantante) ? ef.cantante : 'rotulo',
         biblia: ['versiculo', 'simple'].includes(ef.biblia) ? ef.biblia : 'versiculo',
         anuncio: ['tarjeta', 'simple'].includes(ef.anuncio) ? ef.anuncio : 'tarjeta',
-        anillo: ef.anillo !== false
+        anillo: ef.anillo !== false,
+        // 1.8.0: transición general entre fotos, videos, presentaciones y el resto de la LED
+        transicion: TRANS.includes(ef.transicion) ? ef.transicion : 'fundido',
+        transDur: Math.min(2000, Math.max(300, parseInt(ef.transDur) || 600))
       };
       estado.anuncios = (Array.isArray(estado.anuncios) ? estado.anuncios : []).filter(a => a && a.id)
         .map(a => ({ id: txt(a.id, 40), titulo: txt(a.titulo, 120), texto: txt(a.texto, 2000) })).slice(0, 100);

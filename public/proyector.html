@@ -41,7 +41,16 @@
     text-shadow: 0 0 .3em #000, 0 0 .1em #000; transition: opacity .4s;
   }
   /* Recursos: fotos, videos, presentaciones */
-  #recurso { background: #000; opacity: 0; transition: opacity .3s var(--ease-out); pointer-events: none; }
+  #recurso { background: #000; opacity: 0; transition: opacity var(--td, .3s) var(--ease-out); pointer-events: none; }
+  /* 1.8.0: transiciones entre fotos, videos, presentaciones y el resto */
+  #recMedio { position: absolute; inset: 0; transition: transform var(--td, .3s) var(--ease-out); }
+  #recurso.zm:not(.on) #recMedio { transform: scale(.9); }
+  #trLuz { position: absolute; top: -5%; bottom: -5%; width: 18%; left: -20%; opacity: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255,226,150,.9) 50%, transparent); filter: blur(.6vh); }
+  #trCubre { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #fff; text-align: center; }
+  #trCubre .barra { width: 0; height: 1.2vh; background: linear-gradient(90deg, #f2b134, #ffd77a); border-radius: 1vh; margin-bottom: 3vh; }
+  #trCubre .nombre { font-size: 9vh; font-weight: 800; letter-spacing: .04em; padding: 0 6%; text-shadow: 0 0 .2em rgba(0,0,0,.6); }
   #recurso.on { opacity: 1; }
   #recurso img, #recurso video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   #recurso.llenar img, #recurso.llenar video { object-fit: cover; }
@@ -129,12 +138,13 @@
   <div class="capa" id="luz"></div>
   <div id="cantante"></div>
   <div id="rotulo"><div class="rb"></div><div class="rc"><b></b><span></span></div></div>
-  <div class="capa" id="recurso"><div id="recMedio"></div><div class="capa" id="recOscuro"></div></div>
+  <div class="capa" id="recurso"><div id="recMedio"></div><div class="capa" id="recOscuro"></div><div id="trLuz"></div></div>
   <div id="crono"><div class="ct"></div><div class="anillo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle class="arco" cx="50" cy="50" r="46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="0" style="transition:stroke-dashoffset .3s linear"/></svg><div class="cn"></div></div><div class="ch"></div></div>
   <div id="cinta"><span></span></div>
   <div class="capa" id="capaSaludo" style="pointer-events:none"></div>
   <div class="capa" id="brillo"></div>
   <div class="capa" id="negro"></div>
+  <div class="capa" id="trCubre"><div class="barra"></div><div class="nombre"></div></div>
   <div id="pista">Haz clic o pulsa F para verla a pantalla completa · arrastra esta ventana a la pantalla LED</div>
 
 <script src="/comun.js"></script>
@@ -286,9 +296,20 @@ function ponerRecurso() {
   const capa = $('recurso'), cont = $('recMedio');
   const er = estado.modo === 'recurso' && estado.recurso;
   const r = er && recursos.find(x => x.id === er.id);
+  // 1.8.0: qué transición toca ahora (la de este archivo, o la general); entre diapositivas de un mismo PPT, el fundido rápido de siempre
+  const T = instante ? { m: 'ninguna', d: 0 } : (trAplicar || { m: 'fundido', d: 200 });
+  const entrando = !!r && !capa.classList.contains('on');
+  capa.style.setProperty('--td', T.d + 'ms');
+  capa.classList.toggle('zm', T.m === 'zoom');
+  capa.style.transition = (T.m === 'ninguna' || (T.m === 'barrido' && entrando)) ? 'none' : '';
+  if (T.m === 'barrido' && entrando) { capa.style.background = 'transparent'; setTimeout(() => { capa.style.background = ''; }, T.d + 60); }
   capa.classList.toggle('on', !!r);
   if (!r) {
-    if (recursoActual) { recursoActual = ''; setTimeout(() => { if (!recursoActual) vaciar(cont); }, 600); }
+    if (recursoActual) {
+      recursoActual = '';
+      if (T.m === 'ninguna') vaciar(cont);
+      else { [...cont.children].forEach(v => apagarVolumen(v, T.d)); setTimeout(() => { if (!recursoActual) vaciar(cont); }, T.d + 150); }
+    }
     return;
   }
   capa.classList.toggle('llenar', r.ajuste === 'llenar');
@@ -305,8 +326,9 @@ function ponerRecurso() {
       if (vistaPrevia) el.setAttribute('muted', '');
       el.addEventListener('loadeddata', () => medio(), { once: true });
     } else { el = new Image(); el.src = url; el.decoding = 'async'; }
-    el.style.opacity = 0; el.style.transition = 'opacity .2s cubic-bezier(0.23, 1, 0.32, 1)';
-    const mostrar = () => { el.style.opacity = 1; [...cont.children].forEach(x => x !== el && setTimeout(() => quitar(x), 400)); };
+    el.style.opacity = 0;
+    let listo; listoRec = new Promise(res => { listo = res; }); setTimeout(listo, 3000);
+    const mostrar = () => { entradaRecurso(el, [...cont.children].filter(x => x !== el), T, entrando); listo(); };
     if (r.tipo === 'video') el.addEventListener('loadeddata', mostrar, { once: true }); else el.onload = mostrar;
     cont.appendChild(el);
   }
@@ -318,7 +340,7 @@ function medio() {
   if ((m.n || 0) !== reinicioActual) { reinicioActual = m.n || 0; v.currentTime = Math.min(m.t || 0, (v.duration || 1e9) - 0.2); }
   v.loop = !!m.repetir;
   if (!vistaPrevia) { v.volume = (m.vol ?? 100) / 100; v.muted = !!m.mudo; }
-  if (m.play === false) v.pause(); else v.play().catch(() => {});
+  if (m.play === false || retenerVideo) v.pause(); else v.play().catch(() => {});
 }
 function quitar(x) { if (x.tagName === 'VIDEO') { x.pause(); x.removeAttribute('src'); x.load(); } x.remove(); }
 function vaciar(cont) { [...cont.children].forEach(quitar); }
@@ -339,8 +361,110 @@ function ponerAudio() {
   if (a.play) audio.play().catch(() => {}); else audio.pause();
 }
 
-// ---------- pintar todo ----------
+// ---------- 1.8.0: transiciones entre fotos, videos, presentaciones y el resto de la LED ----------
+// Fundido, barrido de luz y zoom se hacen sobre la capa de los archivos. "Por negro" y "tarjeta de título"
+// tapan la pantalla, cambian lo de abajo y la destapan. Cada archivo puede tener la suya (r.trans); si no, la general (efectos).
+const TRANS = ['ninguna', 'fundido', 'barrido', 'zoom', 'negro', 'tarjeta'];
+const esp = ms => new Promise(r => setTimeout(r, ms));
+const CURVA = 'cubic-bezier(0.23, 1, 0.32, 1)';
+let trAplicar = null, instante = false, retenerVideo = false, listoRec = Promise.resolve();
+let claveAntes = null, cubierto = false, pendiente = false;
+function trDe(r) {
+  const ef = estado.efectos || {};
+  const m = (r && TRANS.includes(r.trans) && r.trans) || (TRANS.includes(ef.transicion) ? ef.transicion : 'fundido');
+  return { m, d: Math.min(2000, Math.max(300, +ef.transDur || 600)) };
+}
+function recursoEntrante() { const er = estado.modo === 'recurso' && estado.recurso; return er ? recursos.find(x => x.id === er.id) || null : null; }
+function claveContenido() { const r = recursoEntrante(); return r ? 'r:' + r.id : 'texto'; }
+function nombreEntrante(r) {
+  if (r) return r.nombre || '';
+  const c = estado.modo === 'cancion' && canciones.find(x => x.id === estado.cancionId);
+  return c ? c.titulo : '';
+}
+function apagarVolumen(v, ms) {
+  if (!v || v.tagName !== 'VIDEO' || v.muted || !ms) return;
+  const v0 = v.volume, t0 = performance.now();
+  const i = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try { v.volume = v0 * (1 - k); } catch {} if (k >= 1) clearInterval(i); }, 50);
+}
+function luzBarrido(ms, curva) {
+  const l = $('trLuz'); l.getAnimations().forEach(a => a.cancel());
+  l.animate([{ left: '-9%', opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .85 }, { left: '91%', opacity: 0 }], { duration: ms, easing: curva });
+}
+// el archivo nuevo ya está listo: entra con la transición y el anterior se va
+function entradaRecurso(el, viejos, T, entrando) {
+  const quitarViejos = ms => setTimeout(() => viejos.forEach(quitar), ms);
+  if (T.m === 'ninguna' || T.m === 'negro' || T.m === 'tarjeta') { el.style.transition = 'none'; el.style.opacity = 1; viejos.forEach(quitar); return; }
+  if (T.m === 'zoom') {
+    const tr = `opacity ${T.d}ms ${CURVA}, transform ${T.d}ms ${CURVA}`;
+    el.style.transition = 'none'; el.style.opacity = 0; el.style.transform = 'scale(.88)'; void el.offsetWidth;
+    el.style.transition = tr; el.style.opacity = 1; el.style.transform = 'none';
+    viejos.forEach(v => { apagarVolumen(v, T.d); v.style.transition = tr; v.style.opacity = 0; v.style.transform = 'scale(1.12)'; });
+    quitarViejos(T.d + 100); return;
+  }
+  if (T.m === 'barrido') {
+    const curva = 'cubic-bezier(.5,0,.3,1)';
+    el.style.transition = 'none'; el.style.opacity = 1; el.style.clipPath = 'inset(0 100% 0 0)'; void el.offsetWidth;
+    el.style.transition = `clip-path ${T.d}ms ${curva}`; el.style.clipPath = 'inset(0 0 0 0)';
+    luzBarrido(T.d, curva);
+    viejos.forEach(v => apagarVolumen(v, T.d));
+    setTimeout(() => { el.style.clipPath = ''; el.style.transition = ''; }, T.d + 60);
+    quitarViejos(T.d + 100); return;
+  }
+  // fundido (también el rápido entre diapositivas de un mismo PowerPoint)
+  el.style.transition = `opacity ${T.d}ms ${CURVA}`; el.style.opacity = 1;
+  if (T.d > 250) viejos.forEach(v => apagarVolumen(v, T.d));
+  quitarViejos(T.d + 200);
+}
+async function cubrir(tr, nombre) {
+  const cubre = $('trCubre'), barra = cubre.querySelector('.barra'), nom = cubre.querySelector('.nombre');
+  const t = nombre ? tr.d : tr.d / 2;
+  nom.textContent = nombre || ''; barra.style.display = nom.style.display = nombre ? '' : 'none';
+  barra.style.width = '0'; nom.style.opacity = 0;
+  cubre.style.background = nombre ? '#0b0d14' : '#000';
+  cubre.style.transition = `opacity ${t}ms ease-in-out`; cubre.style.opacity = 1;
+  await esp(t);
+  if (nombre) {
+    barra.animate([{ width: '0' }, { width: '26vh' }], { duration: 700, easing: CURVA, fill: 'both' });
+    nom.animate([{ opacity: 0, transform: 'translateY(1.5vh)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 150, easing: CURVA, fill: 'both' });
+  }
+}
+async function descubrir(tr, conTarjeta) {
+  const cubre = $('trCubre'), t = conTarjeta ? tr.d : tr.d / 2;
+  if (conTarjeta) await esp(1500);
+  cubre.style.transition = `opacity ${t}ms ease-in-out`; cubre.style.opacity = 0;
+  await esp(t);
+  cubre.querySelectorAll('*').forEach(x => x.getAnimations().forEach(a => a.cancel()));
+}
+// envoltorio: decide si el cambio lleva transición y llama a pintarYa (lo de siempre)
 async function pintar() {
+  if (cubierto) { pendiente = true; return; }
+  const k = claveContenido(), r = recursoEntrante(), tr = trDe(r);
+  const cambio = claveAntes !== null && k !== claveAntes;
+  if (cambio && (tr.m === 'negro' || tr.m === 'tarjeta')) {
+    cubierto = true;
+    const nombre = tr.m === 'tarjeta' ? nombreEntrante(r) : '';
+    try {
+      await cubrir(tr, nombre);
+      claveAntes = k; instante = true; retenerVideo = true;
+      await pintarYa();
+      instante = false;
+      await Promise.race([listoRec, esp(2500)]);
+      await descubrir(tr, !!nombre);
+    } finally {
+      instante = false; retenerVideo = false; cubierto = false;
+      $('trCubre').style.opacity = 0;
+    }
+    medio(); // el video empieza cuando ya se ve
+    if (pendiente) { pendiente = false; pintar(); }
+    return;
+  }
+  claveAntes = k;
+  trAplicar = cambio ? tr : null;
+  try { await pintarYa(); } finally { trAplicar = null; }
+}
+
+// ---------- pintar todo ----------
+async function pintarYa() {
   const modo = estado.modo || 'cancion';
   let html = '', cant = '', anim = 'desvanecer', quien = '', tituloCancion = '';
   const ef = estado.efectos || {};

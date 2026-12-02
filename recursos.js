@@ -93,7 +93,7 @@ function crearRecursos({ carpeta, archivoDatos, alCambiar, alBorrar }) {
       archivo: tipo === 'presentacion' ? id : id + ext, paginas: 0,
       permanente: !!permanente, cultos: Array.isArray(cultos) ? cultos : [],
       creado: ahora.toISOString(), expira: new Date(ahora.getTime() + msHoras(horasTemporal)).toISOString(),
-      oscuro: 0, ajuste: 'contener', listo: tipo !== 'presentacion'
+      oscuro: 0, ajuste: 'contener', trans: '', listo: tipo !== 'presentacion'
     };
     lista.push(r);
     return r;
@@ -111,6 +111,8 @@ function crearRecursos({ carpeta, archivoDatos, alCambiar, alBorrar }) {
     if ('cultos' in c && Array.isArray(c.cultos)) r.cultos = c.cultos.map(String).slice(0, 30);
     if ('oscuro' in c) r.oscuro = Math.min(90, Math.max(0, parseInt(c.oscuro) || 0));
     if ('ajuste' in c) r.ajuste = c.ajuste === 'llenar' ? 'llenar' : 'contener';
+    // 1.8.0: transición propia de este archivo ('' = usar la general)
+    if ('trans' in c) r.trans = ['ninguna', 'fundido', 'barrido', 'zoom', 'negro', 'tarjeta'].includes(c.trans) ? c.trans : '';
     guardar(); alCambiar();
     return r;
   }
