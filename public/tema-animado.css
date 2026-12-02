@@ -1,0 +1,80 @@
+/* =============================================================
+   MMM LED — Control: movimientos pequeños y rápidos, sin distraer
+   Solo se mueve lo que importa en el culto: lo que está en la LED,
+   lo que está elegido y los botones al tocarlos. Las listas no se
+   vuelven a animar cada vez que se repintan.
+   Se desactiva solo si Windows tiene "reducir animaciones".
+   ============================================================= */
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes ta-giro { to { --a: 360deg; } }
+@keyframes ta-desliza { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@keyframes ta-barrido { from { transform: translateX(-140%); } to { transform: translateX(140%); } }
+@keyframes ta-flota { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(60px, 40px); } }
+@keyframes ta-brilloDorado { 50% { box-shadow: 0 0 24px 3px rgba(251,191,36,.45); } }
+@keyframes ta-brilloMorado { 50% { box-shadow: 0 0 20px 2px rgba(139,124,246,.6); } }
+@keyframes ta-pulsoOk { 0% { box-shadow: 0 0 0 0 rgba(62,207,142,.7); } 100% { box-shadow: 0 0 0 9px rgba(62,207,142,0); } }
+
+/* luces de color que flotan despacio detrás de todo */
+.orbe { position: fixed; z-index: 0; pointer-events: none; border-radius: 50%; will-change: transform; }
+.orbe.o1 { width: 620px; height: 620px; top: -220px; left: -160px; background: radial-gradient(circle, rgba(79,70,229,.32), transparent 68%); animation: ta-flota 26s ease-in-out infinite; }
+.orbe.o2 { width: 560px; height: 560px; bottom: -200px; right: -140px; background: radial-gradient(circle, rgba(192,38,163,.22), transparent 68%); animation: ta-flota 32s ease-in-out infinite reverse; }
+.cuerpo { position: relative; z-index: 1; }
+
+/* línea de colores bajo la barra de arriba */
+header.barra { position: sticky; }
+header.barra::after {
+  content: ''; position: absolute; left: 18px; right: 18px; bottom: 0; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, #fb7a72, #fbbf24, #34d399, #38bdf8, #8b7cf6, #f472d0, #fb7a72); background-size: 300% 100%;
+  animation: ta-desliza 9s linear infinite alternate; opacity: .85;
+}
+.punto.on { animation: ta-pulsoOk 2.2s ease-out infinite; }
+
+/* anillo de colores que gira (logo, tarjeta de la LED, pantalla en vivo) */
+header.barra h1 .logo { position: relative; }
+header.barra h1 .logo::after,
+.cuerpo > .col:last-child > .tarjeta:first-child::after,
+.diap.envivo::after {
+  content: ''; position: absolute; pointer-events: none; padding: 2px; z-index: 3;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: ta-giro 6s linear infinite;
+}
+header.barra h1 .logo::after { inset: -3px; border-radius: 15px; background: conic-gradient(from var(--a), #fbbf24, #f472d0, #38bdf8, #fbbf24); }
+.cuerpo > .col:last-child > .tarjeta:first-child { position: relative; }
+.cuerpo > .col:last-child > .tarjeta:first-child::after { inset: -2px; border-radius: 24px; background: conic-gradient(from var(--a), #3b82f6, #8b7cf6, #f472d0, #fbbf24, #3b82f6); animation-duration: 8s; }
+.diap.envivo::after { inset: 0; border-radius: 18px; padding: 3px; background: conic-gradient(from var(--a), #fbbf24, #fb923c, #fde68a, #fbbf24); animation-duration: 3.5s; }
+
+/* lo que está en la LED y lo que está elegido */
+#previa { animation: ta-brilloDorado 2.8s ease-in-out infinite; }
+.diap.sel { animation: ta-brilloMorado 2.4s ease-in-out infinite; }
+.diap { transition: transform .18s, border-color .18s; }
+.diap:hover { transform: translateY(-3px); border-color: rgba(167,139,250,.7) !important; }
+.item { transition: background .15s, border-color .15s, transform .15s; }
+.item:hover { transform: translateX(2px); }
+
+/* Culto de hoy: destello suave que lo cruza de vez en cuando */
+#hoyFijo { position: relative; overflow: hidden; }
+#hoyFijo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.14) 50%, transparent 60%);
+  animation: ta-barrido 7s ease-in-out infinite;
+}
+
+/* menú: el elegido brilla */
+#menu button.activo { position: relative; overflow: hidden; }
+#menu button.activo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.22) 50%, transparent 60%);
+  animation: ta-barrido 5s ease-in-out infinite;
+}
+
+/* botones: se levantan al pasar el mouse */
+button:not(.chip):not(.rueda):not(:disabled):hover { transform: translateY(-1px); }
+button:not(.chip):not(.rueda):not(:disabled):active { transform: scale(.97); }
+#abrirLED { animation: ta-brilloDorado 3.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbe, header.barra::after, .punto.on, #previa, .diap.sel, #abrirLED, #hoyFijo::after, #menu button.activo::after,
+  header.barra h1 .logo::after, .cuerpo > .col:last-child > .tarjeta:first-child::after, .diap.envivo::after { animation: none !important; }
+  .diap:hover, .item:hover { transform: none; }
+}
