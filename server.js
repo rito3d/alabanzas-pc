@@ -296,14 +296,10 @@ const nube = crearNube({
 // Si en la app hay un culto con fecha de hoy, sus alabanzas (en el orden de la app, con quién canta y el tono)
 // pasan solas a la lista "Culto de hoy" del Control. Se puede cambiar a mano; si en la app lo cambian, se vuelve a poner.
 function hoyLocal() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-// 1.7.5: para ensayar se puede elegir otro culto de la app (por ejemplo el del sábado 12).
-// La elección dura solo ese día: al día siguiente vuelve sola al culto de hoy.
 function cultoDeApp() {
   const hoy = hoyLocal();
-  const elegido = estado.cultoElegido && programa[estado.cultoElegido];
-  const cultos = elegido && !elegido.borrada ? [elegido]
-    : Object.values(programa).filter(d => d.id.startsWith('c_') && !d.borrada && d.fecha === hoy)
-      .sort((a, b) => String(a.actualizada || '').localeCompare(String(b.actualizada || '')));
+  const cultos = Object.values(programa).filter(d => d.id.startsWith('c_') && !d.borrada && d.fecha === hoy)
+    .sort((a, b) => String(a.actualizada || '').localeCompare(String(b.actualizada || '')));
   if (!cultos.length) return null;
   const turnos = [];
   for (const cu of cultos) {
@@ -312,18 +308,24 @@ function cultoDeApp() {
     Object.values(programa).filter(t => t.id.startsWith('t_') && !t.borrada && t.cultoId === cu.id)
       .sort((a, b) => r(a) - r(b) || (+a.orden || 0) - (+b.orden || 0)).forEach(t => turnos.push(t));
   }
-  return { nombre: cultos.map(c => c.nombre || 'Culto').join(' + '), fecha: elegido && !elegido.borrada ? elegido.fecha : hoy, ensayo: !!(elegido && !elegido.borrada && elegido.fecha !== hoy), turnos };
+  return { nombre: cultos.map(c => c.nombre || 'Culto').join(' + '), fecha: hoy, turnos };
 }
-// lista de cultos de la app para elegir uno y ensayarlo (desde una semana atrás)
+// 1.7.6: cultos de la app con sus alabanzas en orden (desde una semana atrás), para ensayarlos
+// desde la pestaña Alabanzas. Solo se miran: no cambian la lista de "Hoy".
 function cultosDeApp() {
   const d = new Date(); d.setDate(d.getDate() - 7);
   const desde = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const n = {}; for (const t of Object.values(programa)) if (t.id.startsWith('t_') && !t.borrada) n[t.cultoId] = (n[t.cultoId] || 0) + 1;
   return Object.values(programa).filter(c => c.id.startsWith('c_') && !c.borrada && c.fecha >= desde)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha)).map(c => ({ id: c.id, fecha: c.fecha, nombre: c.nombre || 'Culto', alabanzas: n[c.id] || 0 }));
+    .sort((a, b) => a.fecha.localeCompare(b.fecha)).map(c => {
+      const rango = c.primero === 'coros' ? ['coros', 'adoracion', ''] : ['adoracion', 'coros', ''];
+      const r = t => { const i = rango.indexOf(t.tipo || ''); return i < 0 ? 2 : i; };
+      const turnos = Object.values(programa).filter(t => t.id.startsWith('t_') && !t.borrada && t.cultoId === c.id && existe(t.cancionId))
+        .sort((a, b) => r(a) - r(b) || (+a.orden || 0) - (+b.orden || 0))
+        .map(t => ({ cancionId: t.cancionId, cantante: t.cantante || '', tono: t.tono || '', tipo: t.tipo || '' }));
+      return { id: c.id, fecha: c.fecha, nombre: c.nombre || 'Culto', turnos };
+    });
 }
 function revisarCulto(vaciarSiNada) {
-  if (estado.cultoElegido && estado.cultoElegidoDia !== hoyLocal()) estado.cultoElegido = ''; // pasó el día del ensayo
   const c = cultoDeApp();
   const ids = c ? c.turnos.map(t => t.cancionId).filter(existe).filter((id, i, a) => a.indexOf(id) === i) : [];
   const info = {};
@@ -331,13 +333,15 @@ function revisarCulto(vaciarSiNada) {
   const firma = c ? JSON.stringify([c.nombre, c.fecha, ids, info]) : '';
   if (firma === (estado.cultoAppFirma || '')) return;
   estado.cultoAppFirma = firma;
-  estado.cultoApp = c ? { nombre: c.nombre, fecha: c.fecha, ensayo: !!c.ensayo, info } : null;
+  estado.cultoApp = c ? { nombre: c.nombre, fecha: c.fecha, info } : null;
   if (c) estado.listaCulto = ids; else if (vaciarSiNada) estado.listaCulto = [];
   guardarEstado(); emitir('estado', estado);
   if (c) console.log(`   [nube] culto de hoy de la app: ${c.nombre} (${ids.length} alabanzas)`);
 }
+// 1.7.6: si quedó un ensayo elegido con la 1.7.5, se quita y "Hoy" vuelve a ser solo el culto de hoy
+if ('cultoElegido' in estado) { delete estado.cultoElegido; delete estado.cultoElegidoDia; estado.cultoAppFirma = '-'; revisarCulto(true); }
 revisarCulto();
-setInterval(revisarCulto, 60000); // por si cambia el día con el programa abierto
+setInterval(() => revisarCulto(), 60000); // por si cambia el día con el programa abierto
 
 // Si copias videos directamente a la carpeta "fondos" (por ejemplo desde Windows a la carpeta del Synology),
 // el Control los muestra solo, sin recargar.
@@ -517,7 +521,7 @@ const servidor = http.createServer(async (req, res) => {
       // los hermanos solo pueden armar la lista del culto; la pantalla la maneja el control
       const permitidos = rol === 'control'
         ? ['cancionId', 'seccion', 'fondo', 'negro', 'ocultarTexto', 'mostrarCantante', 'tamanoLetra', 'listaCulto',
-           'modo', 'recurso', 'medio', 'audio', 'biblia', 'brillo', 'recursosHoy', 'anuncios', 'anuncio', 'cinta', 'crono', 'animacion', 'animCoro', 'efectos', 'cultoElegido', 'saludo', 'saludos', 'saludoDonde', 'saludoDur', 'saludoTam', 'saludoModo', 'muro']
+           'modo', 'recurso', 'medio', 'audio', 'biblia', 'brillo', 'recursosHoy', 'anuncios', 'anuncio', 'cinta', 'crono', 'animacion', 'animCoro', 'efectos', 'saludo', 'saludos', 'saludoDonde', 'saludoDur', 'saludoTam', 'saludoModo', 'muro']
         : ['listaCulto'];
       if (Object.keys(cambios).some(k => !permitidos.includes(k))) return json(res, 403, { error: 'Solo el encargado de la pantalla puede hacer esto' });
       if ('listaCulto' in cambios) cambios.listaCulto = (Array.isArray(cambios.listaCulto) ? cambios.listaCulto : [])
@@ -588,14 +592,6 @@ const servidor = http.createServer(async (req, res) => {
         vol: md.vol == null ? 100 : entero(md.vol, 100), mudo: !!md.mudo, repetir: !!md.repetir };
       if (estado.audio && !recursos.buscar(estado.audio.id)) estado.audio = null;
 
-      // 1.7.5: se eligió otro culto de la app para ensayar (o se volvió a "Hoy")
-      if ('cultoElegido' in cambios) {
-        const id = String(cambios.cultoElegido || '');
-        estado.cultoElegido = /^c_[\w-]+$/.test(id) && programa[id] ? id : '';
-        estado.cultoElegidoDia = hoyLocal();
-        estado.cultoAppFirma = ''; // fuerza a volver a armar la lista
-        revisarCulto(true);
-      }
       guardarEstado();
       emitir('estado', estado);
       if (JSON.stringify(estado.listaCulto) !== antes.culto) nube.marcarCulto();
