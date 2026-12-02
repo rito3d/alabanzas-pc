@@ -120,3 +120,10 @@ html.claro #edLetra { background: #f6f7fd; color: #1b2038; border-color: rgba(40
 html.claro #modal, html.claro #editor { background: rgba(30,35,70,.45); }
 html.claro #barraMovil { background: rgba(238,240,250,.96); border-top-color: rgba(40,50,120,.14); }
 html.claro .ensayoAviso { background: rgba(79,70,229,.1); color: #1b2038; }
+
+/* Celular: el título de la alabanza ocupa toda la fila y los botones van debajo */
+@media (max-width: 820px) {
+  #cabCentro { flex-wrap: wrap !important; row-gap: 8px; }
+  #cabCentro #titCentro { flex: 1 1 100% !important; min-width: 0 !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+  #cabCentro #accCentro { flex: 1 1 100% !important; justify-content: flex-start !important; flex-wrap: wrap; }
+}
