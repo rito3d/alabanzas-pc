@@ -412,6 +412,106 @@
     .cuerpo > .col:nth-child(4) { order: 2; }
     #hoyFijo .scroll { max-height: 60vh; overflow-y: auto; }
   }
+
+  /* ===== 1.7.3 — tema "panel oscuro lavanda": tarjetas sólidas, Culto de hoy en morado ===== */
+  :root { --texto: #f1f2fb; --tenue: #9a9fc0; --vivo: #fbbf24; --sel: #8b7cf6; }
+  html { background: #14172a; }
+  body { background: radial-gradient(900px 500px at 50% -10%, rgba(124,108,240,.22), transparent 60%), #14172a !important; }
+  header.barra { background: transparent !important; padding-top: 16px !important; }
+  header.barra h1 { font-size: 20px !important; }
+  header.barra h1 .logo { background: linear-gradient(135deg, #a78bfa, #6d5df5) !important; border-radius: 12px !important; box-shadow: 0 8px 20px rgba(109,93,245,.4) !important; }
+  .tarjeta { background: #1f2338 !important; border: 1px solid rgba(255,255,255,.06) !important; border-radius: 22px !important;
+             box-shadow: 0 20px 40px rgba(4,6,20,.45), inset 0 1px 0 rgba(255,255,255,.04) !important; }
+  .tit { color: #c9cbe6 !important; }
+  /* menú como el de la referencia: el elegido en lavanda sólido, contadores naranja */
+  #menu { background: #1a1d31 !important; }
+  #menu .grupo { color: #6f7499 !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 600 !important; }
+  #menu button { background: transparent !important; border-color: transparent !important; color: #b8bcd8 !important; border-radius: 12px !important; }
+  #menu button:hover { background: rgba(255,255,255,.05) !important; color: #fff !important; }
+  #menu button.activo { background: linear-gradient(90deg, #8b7cf6, #6d5df5) !important; color: #fff !important; box-shadow: 0 8px 20px rgba(109,93,245,.35) !important; }
+  #menu button .n:not(:empty) { min-width: 20px; height: 20px; border-radius: 10px; background: #f97316; color: #fff !important; font-size: 11px !important; font-weight: 700 !important;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
+  #menu button.activo .n:not(:empty) { background: rgba(255,255,255,.25); }
+  /* Culto de hoy: la tarjeta morada protagonista */
+  #hoyFijo { background: linear-gradient(160deg, #8f80f7 0%, #6d5df5 55%, #5b48e0 100%) !important; border: 0 !important; box-shadow: 0 24px 50px rgba(91,72,224,.45) !important; }
+  #hoyFijo .tit, #hoyFijo .sub { color: #fff !important; }
+  #hoyFijo .nota { color: #ece9ff !important; }
+  #hoyFijo .item { background: rgba(20,16,70,.28) !important; border-color: transparent !important; border-radius: 14px !important; }
+  #hoyFijo .item:hover { background: rgba(20,16,70,.4) !important; }
+  #hoyFijo .item.sel { background: rgba(255,255,255,.2) !important; border-color: rgba(255,255,255,.6) !important; }
+  #hoyFijo .item.envivo { background: #1f2338 !important; border-color: #fbbf24 !important; }
+  #hoyFijo .item small, #hoyFijo .item .num { color: #f1eeff !important; }
+  #hoyFijo .item .mini { background: rgba(255,255,255,.18) !important; border: 0 !important; color: #fff !important; }
+  #hoyFijo button#vaciarHoy { background: #1f2338 !important; border: 0 !important; color: #fff !important; }
+  /* botones */
+  button { background: #2a2f4a !important; border: 1px solid rgba(255,255,255,.06) !important; border-radius: 12px; color: #eef0ff !important; }
+  button:hover { background: #343a5c !important; }
+  button.prim { background: linear-gradient(180deg, #8b7cf6, #6d5df5) !important; border: 0 !important; box-shadow: 0 8px 20px rgba(109,93,245,.4) !important; }
+  button.activo, .seg button.activo { background: #6d5df5 !important; border: 0 !important; color: #fff !important; }
+  button.peligro { color: #fca5a5 !important; }
+  .seg { background: #191c30 !important; border-color: rgba(255,255,255,.06) !important; }
+  .seg button:not(.activo) { background: transparent !important; border-color: transparent !important; }
+  /* derecha: la tarjeta de la LED resaltada en azul, como "Earning" */
+  .cuerpo > .col:last-child > .tarjeta:first-child { border: 2px solid #3b82f6 !important; box-shadow: 0 0 0 4px rgba(59,130,246,.15), 0 20px 40px rgba(4,6,20,.45) !important; }
+  #previa { border-radius: 16px !important; border: 1px solid rgba(251,191,36,.7) !important; }
+  #cronoNum { color: #fff !important; font-size: 52px !important; font-weight: 800 !important; letter-spacing: -.02em; }
+  /* pantallas del centro */
+  .diap { background: #191c30 !important; border-color: rgba(255,255,255,.06) !important; border-radius: 18px !important; }
+  .diap .pant { background: linear-gradient(135deg, #272c4a, #1b1f36) !important; }
+  .diap .pie { background: #232741 !important; }
+  .diap.envivo { border-color: #fbbf24 !important; box-shadow: 0 0 0 4px rgba(251,191,36,.2) !important; }
+  .diap .etq { color: #a99cff !important; }
+  #cultosBarra { background: #1f2338 !important; border-color: rgba(255,255,255,.06) !important; }
+  #cultosBarra .chip.activo { background: #6d5df5 !important; color: #fff !important; box-shadow: none !important; }
+  .chip { background: #2a2f4a !important; border-color: rgba(255,255,255,.06) !important; color: #e4e6f7 !important; }
+  .chip.activo { background: #6d5df5 !important; color: #fff !important; }
+  .item.sel { background: rgba(139,124,246,.16) !important; border-color: #8b7cf6 !important; }
+  input, select, textarea { background: #191c30 !important; border-color: rgba(255,255,255,.08) !important; color: #fff !important; }
+  input[type=range] { accent-color: #8b7cf6; }
+
+  /* ===== 1.7.3 — botones de colores sólidos (cada botón con su color) ===== */
+  button:not(.chip):not(.rueda) { border: 0 !important; border-radius: 10px !important; font-weight: 700 !important; color: #fff !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 14px rgba(5,6,25,.35) !important; transition: filter .15s, transform .12s !important; }
+  button:not(.chip):not(.rueda):hover { filter: brightness(1.12) saturate(1.1); }
+  button:not(.chip):not(.rueda):active { transform: scale(.97); }
+  /* colores de la paleta */
+  .c-morado  { background: linear-gradient(180deg, #8b5cf6, #6d28d9) !important; }
+  .c-violeta { background: linear-gradient(180deg, #a78bfa, #7c3aed) !important; }
+  .c-indigo  { background: linear-gradient(180deg, #5b5bd6, #3f3fa8) !important; }
+  .c-naranja { background: linear-gradient(180deg, #fbab4e, #f0782b) !important; }
+  .c-coral   { background: linear-gradient(180deg, #fb7a72, #e5484d) !important; }
+  .c-verde   { background: linear-gradient(180deg, #34d399, #10a36b) !important; }
+  .c-rosa    { background: linear-gradient(180deg, #f472d0, #c026a3) !important; }
+  .c-celeste { background: linear-gradient(180deg, #38bdf8, #2b7fd9) !important; }
+  .c-turquesa{ background: linear-gradient(180deg, #2dd4bf, #0f9488) !important; }
+  /* cada botón con su color */
+  #abrirLED { background: linear-gradient(180deg, #fbab4e, #f0782b) !important; }
+  button.prim:not(.chip) { background: linear-gradient(180deg, #34d399, #10a36b) !important; }
+  button.peligro:not(.chip), #hoyFijo button#vaciarHoy { background: linear-gradient(180deg, #fb7a72, #e5484d) !important; }
+  .botones button:nth-child(1) { background: linear-gradient(180deg, #5b5bd6, #3f3fa8) !important; }
+  .botones button:nth-child(2) { background: linear-gradient(180deg, #f472d0, #c026a3) !important; }
+  .botones button:nth-child(3) { background: linear-gradient(180deg, #fb7a72, #e5484d) !important; }
+  .botones button:nth-child(4) { background: linear-gradient(180deg, #2dd4bf, #0f9488) !important; }
+  .botones button.activo { box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(5,6,25,.35) !important; }
+  .cronoRapido button:nth-child(1) { background: linear-gradient(180deg, #8b5cf6, #6d28d9) !important; }
+  .cronoRapido button:nth-child(2) { background: linear-gradient(180deg, #a78bfa, #7c3aed) !important; }
+  .cronoRapido button:nth-child(3) { background: linear-gradient(180deg, #38bdf8, #2b7fd9) !important; }
+  .cronoRapido button:nth-child(4) { background: linear-gradient(180deg, #fbab4e, #f0782b) !important; }
+  .cronoRapido button:nth-child(5) { background: linear-gradient(180deg, #34d399, #10a36b) !important; }
+  #cronoPoner { background: linear-gradient(180deg, #34d399, #10a36b) !important; }
+  #accCentro button { background: linear-gradient(180deg, #4a4f78, #33375a) !important; }
+  #accCentro button.prim { background: linear-gradient(180deg, #34d399, #10a36b) !important; }
+  button.activo:not(.chip), .seg button.activo { background: linear-gradient(90deg, #f472d0, #8b5cf6) !important; }
+  .seg button:not(.activo) { background: transparent !important; box-shadow: none !important; color: #c9cbe6 !important; }
+  /* botoncitos de la lista: subir violeta, bajar celeste, quitar coral */
+  .item .mini { width: 26px; height: 26px; padding: 0 !important; border-radius: 8px !important; }
+  #hoyFijo .item .mini[data-acc^=subir], .item .mini[data-acc^=subir] { background: linear-gradient(180deg, #a78bfa, #7c3aed) !important; }
+  #hoyFijo .item .mini[data-acc^=bajar], .item .mini[data-acc^=bajar] { background: linear-gradient(180deg, #38bdf8, #2b7fd9) !important; }
+  #hoyFijo .item .mini[data-acc^=quitar], .item .mini[data-acc^=quitar] { background: linear-gradient(180deg, #fb7a72, #e5484d) !important; }
+  /* menú tranquilo */
+  #menu button:not(.activo) { background: transparent !important; box-shadow: none !important; color: #b8bcd8 !important; }
+  #menu button:not(.activo):hover { background: rgba(255,255,255,.06) !important; }
+  #menu button.activo { background: linear-gradient(90deg, #8b7cf6, #6d5df5) !important; }
 </style>
 </head>
 <body>
