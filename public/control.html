@@ -524,6 +524,9 @@
   #hoyFijo .item.envivo .num { width: 22px; height: 22px; flex: none; border-radius: 50%; background: #ef4444; color: #fff !important;
     display: inline-flex; align-items: center; justify-content: center; font-size: 12px; animation: pulsoVivo 1.6s ease-out infinite; }
   @media (prefers-reduced-motion: reduce) { #hoyFijo .item.envivo .num { animation: none; } }
+  /* ===== 1.7.5 — elegir culto para ensayar ===== */
+  #selCultoApp { width: 100%; font-size: 13.5px; }
+  .ensayoAviso { background: rgba(20,16,70,.35); border-radius: 12px; padding: 8px 10px; font-size: 12.5px; color: #fff; margin-bottom: 6px; line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -756,7 +759,12 @@ function pintarLado() {
 function pintarHoy(L) {
   const app = estado.cultoApp;
   const cs = estado.listaCulto.map(cancion).filter(Boolean);
-  L.innerHTML = `<div class="tit"><span>⭐ Culto de hoy</span><button class="chico" id="vaciarHoy" title="Quitar todo de Hoy">Vaciar</button></div>
+  // 1.7.5: elegir otro culto de la app (por ejemplo para ensayar el del sábado)
+  const elegido = estado.cultoElegido || '';
+  const opcCultos = `<option value="">📅 Hoy (automático)</option>` + cultosApp.map(x => `<option value="${esc(x.id)}" ${x.id === elegido ? 'selected' : ''}>${esc(fechaCulto(x.fecha))} · ${esc(x.nombre)} (${x.alabanzas})</option>`).join('');
+  L.innerHTML = `<div class="tit"><span>⭐ ${app && app.ensayo ? 'Ensayo' : 'Culto de hoy'}</span><button class="chico" id="vaciarHoy" title="Quitar todo de Hoy">Vaciar</button></div>
+    <select id="selCultoApp" title="Elige un culto de la app para verlo aquí y ensayarlo" style="margin:2px 0 6px">${opcCultos}</select>
+    ${app && app.ensayo ? `<div class="ensayoAviso">🎸 Ensayando el culto del <b>${esc(fechaCultoLarga(app.fecha))}</b>. Mañana vuelve solo al culto del día.</div>` : ''}
     <div class="scroll">
       <div class="sub" style="margin-top:2px">🎵 Alabanzas ${app ? `<span style="text-transform:none;font-weight:400">· 📱 ${esc(app.nombre)}</span>` : ''}</div>
       ${cs.length ? cs.map((c, i) => {
@@ -805,8 +813,23 @@ function pintarHoy(L) {
   };
 }
 // columna fija: se vuelve a pintar sin perder hasta dónde se bajó
+// 1.7.5: cultos armados en la app de los celulares (para elegir uno y ensayarlo)
+let cultosApp = [];
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const fechaDe = f => { const [a, m, d] = String(f).split('-').map(Number); return new Date(a, (m || 1) - 1, d || 1); };
+function fechaCulto(f) { const d = fechaDe(f); return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`; }
+function fechaCultoLarga(f) { return fechaDe(f).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function cargarCultosApp() { return API.get('/api/cultos-app').then(l => { if (JSON.stringify(l) !== JSON.stringify(cultosApp)) { cultosApp = l; pintarHoyFijo(); } }).catch(() => {}); }
+cargarCultosApp(); setInterval(cargarCultosApp, 60000);
+document.addEventListener('focusin', e => { if (e.target.id === 'selCultoApp') cargarCultosApp(); });
+document.addEventListener('change', e => {
+  if (e.target.id !== 'selCultoApp') return;
+  cambiar({ cultoElegido: e.target.value });
+  aviso(e.target.value ? '🎸 Culto elegido para ensayar' : '📅 De vuelta al culto de hoy');
+});
 function pintarHoyFijo() {
   const H = $('hoyFijo'); if (!H) return;
+  if (document.activeElement && document.activeElement.id === 'selCultoApp') return; // no cerrar la lista mientras se elige
   const s0 = H.querySelector('.scroll'), y = s0 ? s0.scrollTop : 0;
   // 1.7.4: se guarda dónde estaba cada fila para que, si cambia el orden, se deslice a su lugar
   const antes = {}; H.querySelectorAll('.item[data-k]').forEach(f => { antes[f.dataset.k] = f.getBoundingClientRect().top; });
