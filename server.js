@@ -601,6 +601,9 @@ const servidor = http.createServer(async (req, res) => {
 
     // --- recursos del culto (fotos, videos, presentaciones, audios)
     if (ruta === '/api/recursos' && req.method === 'GET') return json(res, 200, recursos.visibles());
+    // caducidad de los archivos temporales (cuántas horas duran)
+    if (ruta === '/api/recursos-ajustes' && req.method === 'GET') return json(res, 200, recursos.ajustes());
+    if (ruta === '/api/recursos-ajustes' && req.method === 'POST') return json(res, 200, recursos.ponerAjustes(await leerCuerpo(req, 2000)));
     if (ruta === '/api/recursos' && req.method === 'POST') {
       const nombre = nombreSeguro(url.searchParams.get('nombre'));
       try {

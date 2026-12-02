@@ -385,6 +385,33 @@
   .edD:hover { border-color: #8794ff; }
   #barraMovil { background: rgba(10,15,44,.94); border-top-color: rgba(160,175,255,.16); }
   #barraMovil #mNegro.activo { background: rgba(99,115,255,.34); border-color: #8794ff; }
+  /* =========================================================
+     1.7.1 — "Culto de hoy" en su propia columna y menú más compacto
+     ========================================================= */
+  .cuerpo { grid-template-columns: 240px 300px minmax(0, 1fr) 340px; }
+  @media (max-width: 1500px) { .cuerpo { grid-template-columns: 220px 270px minmax(0, 1fr) 310px; } }
+  @media (max-width: 1250px) { .cuerpo { grid-template-columns: 200px 240px minmax(0, 1fr) 280px; } }
+  #menu { gap: 2px; flex: none; }
+  #menu .grupo { padding: 8px 10px 2px; }
+  #menu button { height: 34px; border-color: transparent; background: transparent; }
+  #menu button:hover { background: rgba(255,255,255,.07); border-color: transparent; }
+  #menu button.activo { background: linear-gradient(90deg, rgba(99,115,255,.38), rgba(99,115,255,.1)); border-color: rgba(160,175,255,.45); }
+  #hoyFijo { flex: 1; display: flex; flex-direction: column; min-height: 0; border-color: rgba(242,177,52,.35);
+             background: linear-gradient(160deg, rgba(255,255,255,.085), rgba(255,255,255,.03)); }
+  #hoyFijo .tit { font-size: 13px; color: var(--texto); }
+  #hoyFijo .scroll { padding-right: 2px; }
+  #hoyFijo .item { min-height: 46px; margin-bottom: 3px; background: rgba(255,255,255,.03); }
+  #hoyFijo .item:hover { background: rgba(255,255,255,.07); }
+  #hoyFijo .item.sel { background: rgba(99,115,255,.16); }
+  #hoyFijo .item.envivo { background: rgba(242,177,52,.1); border-color: var(--vivo); }
+  #hoyFijo .item .t b { font-size: 13.5px; }
+  @media (max-width: 820px) {
+    .cuerpo > .col:nth-child(1) { order: 4; }
+    .cuerpo > .col:nth-child(2) { order: 3; }
+    .cuerpo > .col:nth-child(3) { order: 1; }
+    .cuerpo > .col:nth-child(4) { order: 2; }
+    #hoyFijo .scroll { max-height: 60vh; overflow-y: auto; }
+  }
 </style>
 </head>
 <body>
@@ -402,6 +429,11 @@
   <div class="col">
     <div class="tarjeta" id="menu" style="padding:6px"></div>
     <div class="tarjeta" id="lado"></div>
+  </div>
+
+  <!-- Culto de hoy: siempre a la vista, en su propia columna -->
+  <div class="col" id="colHoy">
+    <div class="tarjeta" id="hoyFijo"></div>
   </div>
 
   <!-- Centro: pantallas para elegir -->
@@ -583,7 +615,10 @@ function pintarLado() {
   const L = $('lado');
   const k = seccion === 'biblia' ? `bib:${bib.ver}:${bib.ver2}:${biblias.map(b => b.id).join()}` : seccion;
   if (L.dataset.k !== k) { L.innerHTML = ''; L.dataset.k = k; }
-  if (seccion === 'hoy') return pintarHoy(L);
+  // "Hoy" ya está siempre en su columna: aquí no se repite
+  L.classList.toggle('oculto', seccion === 'hoy');
+  pintarHoyFijo();
+  if (seccion === 'hoy') return;
   if (seccion === 'alabanzas') return pintarAlabanzas(L);
   if (seccion === 'biblia') return pintarBibliaLado(L);
   if (seccion === 'anuncios') return pintarAnunciosLado(L);
@@ -642,6 +677,8 @@ function pintarHoy(L) {
       if (acc === 'bajarR' && i < l.length - 1) [l[i + 1], l[i]] = [l[i], l[i + 1]];
       return cambiar({ recursosHoy: l });
     }
+    // al tocar algo del culto, el centro muestra Hoy con eso elegido
+    if (seccion !== 'hoy') { seccion = 'hoy'; localStorage.setItem('seccion', 'hoy'); }
     selHoy = k;
     if (k.startsWith('c:')) selCancion = k.slice(2);
     else if (k.startsWith('r:')) selRecurso = k.slice(2);
@@ -649,6 +686,14 @@ function pintarHoy(L) {
     pintarTodo();
   };
 }
+// columna fija: se vuelve a pintar sin perder hasta dónde se bajó
+function pintarHoyFijo() {
+  const H = $('hoyFijo'); if (!H) return;
+  const s0 = H.querySelector('.scroll'), y = s0 ? s0.scrollTop : 0;
+  pintarHoy(H);
+  const s1 = H.querySelector('.scroll'); if (s1) s1.scrollTop = y;
+}
+setInterval(pintarHoyFijo, 60000); // "se borra en…"
 const claveHoy = x => x.t === 'r' ? 'r:' + x.id : `b:${x.ver}:${x.l}:${x.c}:${x.v}`;
 function enVivoHoy(x) {
   if (x.t === 'r') return (estado.modo === 'recurso' && estado.recurso && estado.recurso.id === x.id) || (estado.audio && estado.audio.id === x.id);
@@ -697,6 +742,22 @@ function pintarListaCanciones() {
   const vg = $('vacioGrupo'); if (vg) vg.onclick = conectarGrupo;
 }
 
+// ----- Caducidad: cuánto duran los archivos de "Una vez" -----
+let caducidad = { horas: 12 };
+const fmtHoras = h => h % 24 === 0 ? (h === 24 ? '1 día' : h / 24 + ' días') : h + ' h';
+const OPC_HORAS = [1, 2, 3, 6, 12, 24, 48, 72, 168, 336, 720];
+function opcionesHoras(sel) {
+  const l = sel > 0 && !OPC_HORAS.includes(sel) ? [...OPC_HORAS, sel].sort((a, b) => a - b) : OPC_HORAS;
+  return l.map(h => `<option value="${h}" ${h === sel ? 'selected' : ''}>${fmtHoras(h)}</option>`).join('') + '<option value="otro">Otro…</option>';
+}
+async function pedirHoras(sel) {
+  if (sel.value !== 'otro') return +sel.value;
+  const t = await pedirTexto('¿Cuántas horas duran?', 'Ej.: 8  (máximo 720 = 30 días)');
+  const h = parseInt(t, 10);
+  return h >= 1 ? Math.min(720, h) : null;
+}
+function cargarCaducidad() { return API.get('/api/recursos-ajustes').then(a => { caducidad = a; }).catch(() => {}); }
+
 // ----- Recursos (por formato y por culto) -----
 function pintarLadoRecursos(L) {
   const f = FORMATOS[seccion];
@@ -709,12 +770,21 @@ function pintarLadoRecursos(L) {
     </div>
     ${filtroCulto !== 'todos' ? `<div class="nota"><a href="#" id="cultoAHoy">⭐ Pasar todo lo de este culto a Hoy</a> · <a href="#" id="borrarCulto" style="color:var(--tenue)">borrar culto</a></div>` : ''}
     <div class="sub">Subir</div>
-    <div class="seg" id="segVida"><button data-v="0" class="${subirSiempre ? '' : 'activo'}">⏱ Una vez (12 h)</button><button data-v="1" class="${subirSiempre ? 'activo' : ''}">📌 Siempre</button></div>
+    <div class="seg" id="segVida"><button data-v="0" class="${subirSiempre ? '' : 'activo'}">⏱ Una vez (${fmtHoras(caducidad.horas)})</button><button data-v="1" class="${subirSiempre ? 'activo' : ''}">📌 Siempre</button></div>
+    <div class="rango"><span>⏳ Caducidad</span><select id="selCaducidad" style="flex:1" title="Cuánto tiempo duran los archivos de “Una vez” antes de borrarse solos">${opcionesHoras(caducidad.horas)}</select></div>
     <button class="prim" id="btnSubir" style="width:100%;margin-top:8px">⬆ Subir ${f.titulo.toLowerCase()}</button>
-    <p class="nota">${subirSiempre ? '📌 Se quedan siempre (el lema, las ofrendas…).' : '⏱ Se borran solos 12 horas después de subirlos.'}
+    <p class="nota">${subirSiempre ? '📌 Se quedan siempre (el lema, las ofrendas…).' : '⏱ Se borran solos ' + fmtHoras(caducidad.horas) + ' después de subirlos.'}
       ${filtroCulto !== 'todos' ? `Se guardan en el culto <b>${esc((cultos.find(c => c.id === filtroCulto) || {}).nombre || '')}</b>.` : ''}
       ${seccion === 'presentaciones' ? '<br>PowerPoint necesita PowerPoint o WPS en esta PC. Si no, guárdalo como PDF y sube el PDF.' : ''}
       <br>También puedes arrastrar los archivos al centro.</p>`;
+  $('selCaducidad').onchange = async e => {
+    const h = await pedirHoras(e.target);
+    if (!h) return pintarTodo();
+    const todos = confirm(`Desde ahora, lo que subas como “Una vez” se borra solo después de ${fmtHoras(h)}.\n\n¿Aplicar también a los archivos que ya están en la PC?\n(Aceptar = también a los que ya están, contando desde que se subieron · Cancelar = solo a los nuevos)`);
+    try { caducidad = await API.post('/api/recursos-ajustes', { horas: h, aplicarATodos: todos }); aviso('Caducidad: ' + fmtHoras(caducidad.horas) + ' ✔'); }
+    catch (er) { aviso(er.message, true); }
+    pintarTodo();
+  };
   $('chipsCultos').onclick = async e => {
     const b = e.target.closest('.chip'); if (!b) return;
     if (b.dataset.c === '+') {
@@ -1778,8 +1848,9 @@ function pintarModal() {
       <div><label style="margin-top:0">Nombre${r.tipo === 'presentacion' ? ' (sobre el PPT)' : ''}</label><input id="rNombre" value="${esc(r.nombre)}"></div>
     </div>
     <label>Cuánto tiempo se queda</label>
-    <div class="seg" id="rVida"><button data-v="1" class="${r.permanente ? 'activo' : ''}">📌 Siempre</button><button data-v="0" class="${r.permanente ? '' : 'activo'}">⏱ Una vez (12 h)</button></div>
+    <div class="seg" id="rVida"><button data-v="1" class="${r.permanente ? 'activo' : ''}">📌 Siempre</button><button data-v="0" class="${r.permanente ? '' : 'activo'}">⏱ Una vez (${fmtHoras(caducidad.horas)})</button></div>
     <div class="nota">${r.permanente ? 'Se queda siempre (el lema, las ofrendas…).' : 'Se borra solo: ' + tiempoRestante(r) + '.'}</div>
+    ${r.permanente ? '' : `<div class="rango" style="margin-top:4px"><span>⏳ Borrar dentro de</span><select id="rHoras" style="flex:1"><option value="">Cambiar el tiempo…</option>${opcionesHoras(-1)}</select></div>`}
     <label>Etiquetas (en qué cultos aparece)</label>
     <div class="chips" id="rCultos">${cultos.map(c => `<button class="chip ${r.cultos.includes(c.id) ? 'activo' : ''}" data-c="${c.id}">${r.cultos.includes(c.id) ? '✓ ' : ''}${esc(c.nombre)}</button>`).join('')}<button class="chip" data-c="+" style="border-style:dashed">＋ Nueva etiqueta</button></div>
     ${visual ? `<label>Cómo se ve en la LED</label>
@@ -1796,6 +1867,8 @@ function pintarModal() {
   $('rCerrar').onclick = cerrarAjustes;
   $('rListo').onclick = () => { if ($('rNombre').value !== r.nombre) guardar({ nombre: $('rNombre').value }); cerrarAjustes(); };
   $('rNombre').onchange = () => guardar({ nombre: $('rNombre').value });
+  const rh = $('rHoras');
+  if (rh) rh.onchange = async () => { if (!rh.value) return; const h = await pedirHoras(rh); if (h) guardar({ horas: h }).then(() => aviso('Se borrará dentro de ' + fmtHoras(h))); else pintarModal(); };
   $('rVida').onclick = e => { const b = e.target.closest('button'); if (b) guardar({ permanente: b.dataset.v === '1' }); };
   const o = $('rOscuro');
   if (o) o.oninput = () => { $('rOscuroV').textContent = o.value + '%'; clearTimeout(o._t); o._t = setTimeout(() => guardar({ oscuro: +o.value }), 150); };
@@ -2021,7 +2094,7 @@ new ResizeObserver(escalarPrevia).observe($('previa'));
 function pintarTodo() { pintarCultosBarra(); pintarMenu(); pintarLado(); pintarCentro(); pintarEnVivo(); }
 async function cargarFondos() { fondos = await API.fondos(); pintarMenu(); if (seccion === 'fondos') pintarCentro(); }
 async function cargarRecursos() {
-  recursos = await API.get('/api/recursos');
+  [recursos] = await Promise.all([API.get('/api/recursos'), cargarCaducidad()]);
   if (selRecurso && !recurso(selRecurso)) selRecurso = null;
   pintarTodo();
 }
@@ -2047,6 +2120,7 @@ Promise.all([API.canciones(), API.estado(), API.get('/api/recursos'), API.get('/
   pintarTodo();
 });
 cargarBiblias();
+cargarCaducidad().then(pintarTodo);
 API.get('/api/facebook').then(alFacebook).catch(() => {});
 </script>
 </body>

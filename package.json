@@ -1,7 +1,7 @@
 {
   "name": "alabanzas-mmm",
   "productName": "MMM LED",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "MMM LED - Control y pantalla LED de la iglesia",
   "author": "Iglesia MMM",
   "main": "programa.js",

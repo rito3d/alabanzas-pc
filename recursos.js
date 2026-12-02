@@ -2,7 +2,8 @@
 //  ALABANZAS MMM — Recursos del culto
 //  Fotos, videos, presentaciones (PowerPoint / PDF) y audios.
 //  Cada recurso puede ser:
-//    - temporal: se borra solo 12 horas después de subirlo
+//    - temporal: se borra solo después de unas horas (12 h si no se cambia;
+//      se ajusta en el Control: "Caducidad", y se guarda en datos/recursos-ajustes.json)
 //    - permanente ("Siempre"): el lema de la iglesia, las ofrendas…
 //  Se guardan en la carpeta "recursos" y la lista en datos/recursos.json
 // =============================================================
@@ -11,7 +12,9 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
-const HORAS_TEMPORAL = 12;
+const HORAS_TEMPORAL = 12;           // caducidad si no se cambió nada
+const HORAS_MIN = 1, HORAS_MAX = 24 * 30; // de 1 hora a 30 días
+const horasValidas = h => Math.min(HORAS_MAX, Math.max(HORAS_MIN, Math.round(Number(h)) || HORAS_TEMPORAL));
 const FORMATOS = {
   imagen: ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'],
   video: ['.mp4', '.webm', '.mov', '.m4v', '.mkv'],
@@ -32,6 +35,23 @@ function crearRecursos({ carpeta, archivoDatos, alCambiar, alBorrar }) {
     const tmp = archivoDatos + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(lista, null, 2)); fs.renameSync(tmp, archivoDatos);
   };
+  // caducidad: cuántas horas duran los archivos temporales antes de borrarse solos
+  const archivoAjustes = path.join(path.dirname(archivoDatos), 'recursos-ajustes.json');
+  let horasTemporal = HORAS_TEMPORAL;
+  try { horasTemporal = horasValidas(JSON.parse(fs.readFileSync(archivoAjustes, 'utf8')).horas); } catch {}
+  const msHoras = h => h * 3600 * 1000;
+  function ajustes() { return { horas: horasTemporal, min: HORAS_MIN, max: HORAS_MAX }; }
+  // aplicarATodos: los temporales que ya están en la PC cuentan el nuevo tiempo desde que se subieron
+  function ponerAjustes({ horas, aplicarATodos }) {
+    horasTemporal = horasValidas(horas);
+    try { fs.writeFileSync(archivoAjustes, JSON.stringify({ horas: horasTemporal }, null, 2)); } catch {}
+    if (aplicarATodos) {
+      for (const r of lista) if (!r.permanente && r.creado) r.expira = new Date(Date.parse(r.creado) + msHoras(horasTemporal)).toISOString();
+      guardar(); setTimeout(limpiar, 1000);
+    }
+    alCambiar();
+    return ajustes();
+  }
   const buscar = id => lista.find(r => r.id === id);
   const visibles = () => lista.filter(r => r.listo !== false).slice().sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
 
@@ -46,13 +66,13 @@ function crearRecursos({ carpeta, archivoDatos, alCambiar, alBorrar }) {
     guardar(); alBorrar && alBorrar([id]); alCambiar();
     return true;
   }
-  // los temporales se borran solos cuando pasan las 12 horas (y los que quedaron a medio subir)
+  // los temporales se borran solos cuando pasa su tiempo (y los que quedaron a medio subir)
   function limpiar() {
     const ahora = Date.now();
     const vencidos = lista.filter(r => (!r.permanente && r.expira && Date.parse(r.expira) < ahora) ||
       (r.listo === false && ahora - Date.parse(r.creado) > 3600 * 1000));
     if (!vencidos.length) return;
-    for (const r of vencidos) { borrarArchivos(r); console.log(`   [recursos] se borró "${r.nombre}" (pasaron ${HORAS_TEMPORAL} h)`); }
+    for (const r of vencidos) { borrarArchivos(r); console.log(`   [recursos] se borró "${r.nombre}" (se cumplió su tiempo)`); }
     const ids = vencidos.map(r => r.id);
     lista = lista.filter(r => !ids.includes(r.id));
     guardar(); alBorrar && alBorrar(ids); alCambiar();
@@ -72,7 +92,7 @@ function crearRecursos({ carpeta, archivoDatos, alCambiar, alBorrar }) {
       id, nombre: String(nombre || 'Recurso').replace(/\.[^.]+$/, '').slice(0, 120), tipo,
       archivo: tipo === 'presentacion' ? id : id + ext, paginas: 0,
       permanente: !!permanente, cultos: Array.isArray(cultos) ? cultos : [],
-      creado: ahora.toISOString(), expira: new Date(ahora.getTime() + HORAS_TEMPORAL * 3600 * 1000).toISOString(),
+      creado: ahora.toISOString(), expira: new Date(ahora.getTime() + msHoras(horasTemporal)).toISOString(),
       oscuro: 0, ajuste: 'contener', listo: tipo !== 'presentacion'
     };
     lista.push(r);
@@ -83,9 +103,11 @@ function crearRecursos({ carpeta, archivoDatos, alCambiar, alBorrar }) {
     if ('nombre' in c) r.nombre = String(c.nombre || r.nombre).slice(0, 120);
     if ('permanente' in c) {
       r.permanente = !!c.permanente;
-      // si se vuelve temporal, tiene 12 horas desde ahora
-      if (!r.permanente) r.expira = new Date(Date.now() + HORAS_TEMPORAL * 3600 * 1000).toISOString();
+      // si se vuelve temporal, tiene el tiempo de la caducidad desde ahora
+      if (!r.permanente) r.expira = new Date(Date.now() + msHoras(horasTemporal)).toISOString();
     }
+    // tiempo solo para este archivo: se borra dentro de X horas desde ahora
+    if ('horas' in c && !r.permanente) r.expira = new Date(Date.now() + msHoras(horasValidas(c.horas))).toISOString();
     if ('cultos' in c && Array.isArray(c.cultos)) r.cultos = c.cultos.map(String).slice(0, 30);
     if ('oscuro' in c) r.oscuro = Math.min(90, Math.max(0, parseInt(c.oscuro) || 0));
     if ('ajuste' in c) r.ajuste = c.ajuste === 'llenar' ? 'llenar' : 'contener';
@@ -275,7 +297,7 @@ Write-Output ('LISTO ' + ($i - 1))
     return nombre;
   }
 
-  return { visibles, buscar, borrar, cambiar, subir, subirPagina, terminarPaginas, aFondo, quitarCulto, tipoDe, reconvertir, marcar };
+  return { visibles, buscar, borrar, cambiar, ajustes, ponerAjustes, subir, subirPagina, terminarPaginas, aFondo, quitarCulto, tipoDe, reconvertir, marcar };
 }
 
 module.exports = { crearRecursos, FORMATOS, HORAS_TEMPORAL };
