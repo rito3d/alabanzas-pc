@@ -127,3 +127,10 @@ html.claro .ensayoAviso { background: rgba(79,70,229,.1); color: #1b2038; }
   #cabCentro #titCentro { flex: 1 1 100% !important; min-width: 0 !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
   #cabCentro #accCentro { flex: 1 1 100% !important; justify-content: flex-start !important; flex-wrap: wrap; }
 }
+
+/* Celular: editor de letras — las pantallas de la vista previa no se aplastan */
+@media (max-width: 820px) {
+  .edCuerpo { grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr) !important; }
+  #edVista { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: max-content !important; align-content: start !important; }
+  #edVista .edD { min-height: 84px; aspect-ratio: 16/9; height: auto; }
+}
