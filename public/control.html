@@ -527,6 +527,8 @@
   /* ===== 1.7.5 — elegir culto para ensayar ===== */
   #cultoVer { width: 100%; font-size: 13.5px; }
   .ensayoAviso { background: rgba(20,16,70,.35); border-radius: 12px; padding: 8px 10px; font-size: 12.5px; color: #fff; margin-bottom: 6px; line-height: 1.4; }
+  #qrTipo { display: flex !important; gap: 4px; }
+  #qrTipo button { flex: 1 1 0 !important; min-width: 0; white-space: normal !important; line-height: 1.25; padding: 6px 4px !important; font-size: 12px; }
 </style>
 <link rel="stylesheet" href="/tema-animado.css">
 <script src="/tema-modo.js"></script>
@@ -2250,16 +2252,20 @@ function pintarNube(n) {
 }
 API.get('/api/info').then(i => {
   const ips = i.ips.length ? i.ips : ['(sin red)'];
+  // Tailscale usa direcciones 100.64.x.x a 100.127.x.x: sirven para entrar desde fuera de la iglesia
+  const esTailscale = ip => { const p = ip.split('.').map(Number); return p[0] === 100 && p[1] >= 64 && p[1] <= 127; };
+  const ipFuera = i.ips.find(esTailscale), ipWifi = i.ips.find(ip => !esTailscale(ip));
   $('dirCont').innerHTML = `<div id="estadoNube" style="margin-bottom:8px"></div>
     ${i.enlaceGrupo ? `🌍 Desde su casa (enlace para WhatsApp):<br><b style="word-break:break-all">${esc(i.enlaceGrupo)}</b>
       <button class="chico" id="copiarEnlace" style="margin:4px 0 8px">📋 Copiar enlace</button><br>` :
       (i.nube && i.nube.habilitada ? `<span class="tenue">Código del grupo: <b>${esc(i.codigoGrupo)}</b></span><br>` : '')}
     <span class="tenue">En la iglesia (WiFi):</span> ${ips.map(ip => `<b>http://${ip}:${i.puerto}</b>`).join(' o ')}
     ${i.ips.length ? `<div class="qrCaja">
-      <div class="seg" id="qrTipo"><button data-q="control" class="activo">🎛️ Control (encargado)</button><button data-q="app">🎵 App (hermanos)</button></div>
+      <div class="seg" id="qrTipo"><button data-q="control" class="activo">🎛️ Control (encargado)</button><button data-q="app">🎵 App (hermanos)</button>${ipFuera ? '<button data-q="fuera">🌍 Desde fuera</button>' : ''}</div>
       <img id="qrImg" alt="Código QR para entrar desde el celular">
       <div class="nota" id="qrTexto" style="text-align:center;margin:4px 0 0"></div>
-      <div class="nota" style="text-align:center;margin:2px 0 0">Apunta la cámara del celular a este código (con el WiFi de la iglesia)</div>
+      <div class="nota" id="qrAyuda" style="text-align:center;margin:2px 0 0"></div>
+      <div class="nota" style="text-align:center;margin:10px 0 0;line-height:1.7">${ipWifi ? `📶 IP en el WiFi: <b style="user-select:all">${esc(ipWifi)}</b><br>` : ''}🌍 IP Tailscale: ${ipFuera ? `<b style="user-select:all">${esc(ipFuera)}</b>` : 'no conectado'}</div>
     </div>` : ''}
     ${i.clavesPorDefecto ? '<div style="color:var(--peligro);margin-top:8px">⚠ Se usan las claves de ejemplo (alabanzas / control): cualquiera en el WiFi podría manejar la pantalla. Cámbialas aquí abajo.</div>' : ''}
     <button class="chico" id="btnClaves" style="margin-top:10px;width:100%">🔑 Cambiar claves</button>
@@ -2268,9 +2274,10 @@ API.get('/api/info').then(i => {
   $('btnGrupo').onclick = conectarGrupo;
   $('btnClaves').onclick = cambiarClaves;
   if (i.ips.length) {
-    const base = `http://${i.ips[0]}:${i.puerto}`;
     const ponerQR = q => {
-      const dir = base + (q === 'control' ? '/control' : '/');
+      const ip = q === 'fuera' ? ipFuera : (ipWifi || ipFuera);
+      const dir = `http://${ip}:${i.puerto}` + (q === 'app' ? '/' : '/control');
+      $('qrAyuda').textContent = q === 'fuera' ? 'Para entrar desde otro lugar: activa Tailscale en el celular' : 'Apunta la cámara del celular a este código (con el mismo WiFi)';
       $('qrImg').src = '/api/qr?t=' + encodeURIComponent(dir);
       $('qrTexto').innerHTML = `<b style="user-select:all">${esc(dir)}</b>`;
       $('qrTipo').querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.q === q));
