@@ -542,6 +542,8 @@
   <span class="punto" id="conexion"></span>
 </header>
 
+<nav id="tabsMovil" aria-label="Secciones"><button type="button" data-mv="vivo">En vivo</button><button type="button" data-mv="hoy">Hoy</button><button type="button" data-mv="alabanzas">Alabanzas</button><button type="button" data-mv="biblia">Biblia</button><button type="button" data-mv="anuncios">Anuncios</button><button type="button" data-mv="saludos">Saludos</button><button type="button" data-mv="recursos">Recursos</button><button type="button" data-mv="reloj">Reloj</button><button type="button" data-mv="efectos">Efectos</button></nav>
+
 <div class="cuerpo">
   <!-- Izquierda: biblioteca -->
   <div class="col">
@@ -2320,6 +2322,89 @@ Promise.all([API.canciones(), API.estado(), API.get('/api/recursos'), API.get('/
 cargarBiblias();
 cargarCaducidad().then(pintarTodo);
 API.get('/api/facebook').then(alFacebook).catch(() => {});
+</script>
+<style>
+  /* ===== Celular: botones de secciones ordenados ===== */
+  #tabsMovil { display: none; }
+  @media (max-width: 820px) {
+    #tabsMovil { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 8px 0; }
+    #tabsMovil button { min-height: 48px; border-radius: 14px; border: 1px solid #454b78; background: #262b50; color: #eef1fb; font-size: 14px; font-weight: 600; padding: 0 4px; }
+    #tabsMovil button.sel { background: linear-gradient(90deg, #8b7cf6, #6d5df5) !important; border-color: #c4b5fd !important; color: #fff !important; box-shadow: 0 6px 18px rgba(109,93,245,.55) !important; }
+    body[data-mv="vivo"] .cuerpo > .col:nth-child(1),
+    body[data-mv="vivo"] .cuerpo > .col:nth-child(2),
+    body[data-mv="vivo"] #tarjCrono,
+    body[data-mv="vivo"] #direcciones,
+    body[data-mv="vivo"] .cuerpo > .col:nth-child(4) > .tarjeta:first-child .rango,
+    body[data-mv="vivo"] #masEfectos { display: none !important; }
+    body[data-mv="vivo"] .cuerpo > .col:nth-child(4) { order: 1 !important; }
+    body[data-mv="vivo"] .cuerpo > .col:nth-child(3) { order: 2 !important; }
+    body[data-mv="hoy"] .cuerpo > .col:nth-child(1),
+    body[data-mv="hoy"] .cuerpo > .col:nth-child(4) { display: none !important; }
+    body[data-mv="hoy"] .cuerpo > .col:nth-child(2) { order: 1 !important; }
+    body[data-mv="hoy"] .cuerpo > .col:nth-child(3) { order: 2 !important; }
+    body[data-mv="alabanzas"] .cuerpo > .col:nth-child(2),
+    body[data-mv="alabanzas"] .cuerpo > .col:nth-child(4),
+    body[data-mv="alabanzas"] #menu { display: none !important; }
+    body[data-mv="alabanzas"] .cuerpo > .col:nth-child(1) { order: 1 !important; }
+    body[data-mv="alabanzas"] .cuerpo > .col:nth-child(3) { order: 2 !important; }
+    body[data-mv="biblia"] .cuerpo > .col:nth-child(2),
+    body[data-mv="biblia"] .cuerpo > .col:nth-child(4),
+    body[data-mv="biblia"] #menu { display: none !important; }
+    body[data-mv="biblia"] .cuerpo > .col:nth-child(1) { order: 1 !important; }
+    body[data-mv="biblia"] .cuerpo > .col:nth-child(3) { order: 2 !important; }
+    body[data-mv="anuncios"] .cuerpo > .col:nth-child(2),
+    body[data-mv="anuncios"] .cuerpo > .col:nth-child(4),
+    body[data-mv="anuncios"] #menu { display: none !important; }
+    body[data-mv="anuncios"] .cuerpo > .col:nth-child(1) { order: 1 !important; }
+    body[data-mv="anuncios"] .cuerpo > .col:nth-child(3) { order: 2 !important; }
+    body[data-mv="saludos"] .cuerpo > .col:nth-child(2),
+    body[data-mv="saludos"] .cuerpo > .col:nth-child(4),
+    body[data-mv="saludos"] #menu { display: none !important; }
+    body[data-mv="saludos"] .cuerpo > .col:nth-child(1) { order: 1 !important; }
+    body[data-mv="saludos"] .cuerpo > .col:nth-child(3) { order: 2 !important; }
+    body[data-mv="recursos"] .cuerpo > .col:nth-child(2),
+    body[data-mv="recursos"] .cuerpo > .col:nth-child(4) { display: none !important; }
+    body[data-mv="recursos"] .cuerpo > .col:nth-child(1) { order: 1 !important; }
+    body[data-mv="recursos"] .cuerpo > .col:nth-child(3) { order: 2 !important; }
+    body[data-mv="recursos"] #menu .grupo,
+    body[data-mv="recursos"] #menu hr,
+    body[data-mv="recursos"] #menu button[data-s="hoy"],
+    body[data-mv="recursos"] #menu button[data-s="alabanzas"],
+    body[data-mv="recursos"] #menu button[data-s="biblia"],
+    body[data-mv="recursos"] #menu button[data-s="anuncios"],
+    body[data-mv="recursos"] #menu button[data-s="saludos"] { display: none !important; }
+    body[data-mv="recursos"] #menu { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; }
+    body[data-mv="reloj"] .cuerpo > .col:nth-child(1),
+    body[data-mv="reloj"] .cuerpo > .col:nth-child(2),
+    body[data-mv="reloj"] .cuerpo > .col:nth-child(3),
+    body[data-mv="reloj"] .cuerpo > .col:nth-child(4) > :not(#tarjCrono) { display: none !important; }
+    body[data-mv="efectos"] .cuerpo > .col:nth-child(1),
+    body[data-mv="efectos"] .cuerpo > .col:nth-child(2),
+    body[data-mv="efectos"] .cuerpo > .col:nth-child(3),
+    body[data-mv="efectos"] .cuerpo > .col:nth-child(4) > :not(.tarjeta:first-child):not(#direcciones),
+    body[data-mv="efectos"] .cuerpo > .col:nth-child(4) > .tarjeta:first-child > :not(.rango):not(#masEfectos) { display: none !important; }
+  }
+</style>
+<script>
+(() => {
+  const nav = document.getElementById('tabsMovil'), celular = matchMedia('(max-width: 820px)');
+  const recursosS = ['fotos', 'videos', 'presentaciones', 'audios', 'fondos'];
+  function ir(m, tocar) {
+    document.body.dataset.mv = m;
+    nav.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.mv === m));
+    try { localStorage.setItem('vistaMovil', m); } catch {}
+    if (!tocar || !celular.matches) return;
+    let s = ['hoy', 'alabanzas', 'biblia', 'anuncios', 'saludos'].includes(m) ? m : '';
+    if (m === 'recursos') s = 'fotos';
+    const b = s && document.querySelector('#menu button[data-s="' + s + '"]');
+    if (b) b.click();
+    if (m === 'efectos') document.getElementById('masEfectos').open = true;
+    scrollTo(0, 0);
+  }
+  nav.onclick = e => { const b = e.target.closest('[data-mv]'); if (b) ir(b.dataset.mv, true); };
+  let v = 'vivo'; try { v = localStorage.getItem('vistaMovil') || v; } catch {}
+  ir(v, false);
+})();
 </script>
 </body>
 </html>
