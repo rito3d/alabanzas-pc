@@ -99,6 +99,8 @@
   #luz.va { opacity: 1; animation: aLuz .7s ease-in-out both; }
   .vers .ref.arriba { display: inline-block; font-size: .45em; background: #fbbf24; color: #2a1a00; text-shadow: none; padding: .15em .8em; border-radius: 99px; margin: 0 0 .6em; font-weight: 800; }
   /* anuncio en tarjeta */
+  .anVarios { display: grid; gap: .35em; font-size: .7em; text-align: left; }
+  .anVarios.dos { grid-template-columns: 1fr 1fr; font-size: .55em; }
   .anCard { display: inline-flex; align-items: center; gap: .7em; text-align: left; background: rgba(255,255,255,.12); border: .05em solid rgba(255,255,255,.28);
             backdrop-filter: blur(10px); border-radius: .6em; padding: .7em 1em; }
   .anCard .anIco { flex: none; width: 2.1em; height: 2.1em; border-radius: .5em; background: linear-gradient(180deg, #fbab4e, #f0782b); display: flex; align-items: center; justify-content: center; }
@@ -259,7 +261,7 @@ function animar(tipo) {
   }
   // 1.7.4: anuncio en tarjeta de vidrio con un rebote suave
   else if (tipo === 'tarjeta') {
-    caja.querySelectorAll('.anCard').forEach(c => { c.style.animation = 'aTarjeta .8s var(--ease-out) both'; });
+    caja.querySelectorAll('.anCard').forEach((c, j) => { c.style.animation = `aTarjeta .8s var(--ease-out) ${j * 0.18}s both`; });
     caja.querySelectorAll('.anIco').forEach(c => { c.style.animation = 'aIcono .7s var(--ease-out) .3s both'; });
     caja.querySelectorAll('.anTit, .anTxt').forEach((c, j) => { c.style.animation = `aSubir .5s var(--ease-out) ${0.45 + j * 0.12}s both`; });
   }
@@ -489,13 +491,14 @@ async function pintarYa() {
     cant = c && estado.mostrarCantante && !estado.ocultarTexto && quien ? '🎤 ' + quien : '';
     tituloCancion = c ? c.titulo : '';
   } else if (modo === 'anuncio' && estado.anuncio && !estado.ocultarTexto) {
-    const a = estado.anuncio;
-    html = (a.titulo ? `<div class="anTit">${escaparHTML(a.titulo)}</div>` : '') +
-      `<div class="anTxt">${escaparHTML(a.texto).replace(/\n/g, '<br>')}</div>`;
-    if (ef.anuncio !== 'simple') {
-      html = `<div class="anCard"><div class="anIco"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></div><div>${html}</div></div>`;
-      anim = 'tarjeta';
-    }
+    const lista = [estado.anuncio].concat(estado.anuncio.mas || []), tarjeta = ef.anuncio !== 'simple';
+    html = lista.map(a => {
+      const h = (a.titulo ? `<div class="anTit">${escaparHTML(a.titulo)}</div>` : '') +
+        `<div class="anTxt">${escaparHTML(a.texto).replace(/\n/g, '<br>')}</div>`;
+      return tarjeta ? `<div class="anCard"><div class="anIco"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></div><div>${h}</div></div>` : `<div>${h}</div>`;
+    }).join('');
+    if (lista.length > 1) html = `<div class="anVarios${lista.length > 3 ? ' dos' : ''}">${html}</div>`;
+    if (tarjeta) anim = 'tarjeta';
   }
   ponerTexto(html, anim);
   const conRotulo = !!cant && ef.cantante !== 'simple';

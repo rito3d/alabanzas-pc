@@ -602,7 +602,9 @@ const servidor = http.createServer(async (req, res) => {
       };
       estado.anuncios = (Array.isArray(estado.anuncios) ? estado.anuncios : []).filter(a => a && a.id)
         .map(a => ({ id: txt(a.id, 40), titulo: txt(a.titulo, 120), texto: txt(a.texto, 2000) })).slice(0, 100);
-      estado.anuncio = estado.anuncio ? { titulo: txt(estado.anuncio.titulo, 120), texto: txt(estado.anuncio.texto, 2000) } : null;
+      const unAviso = a => ({ titulo: txt(a && a.titulo, 120), texto: txt(a && a.texto, 2000) });
+      // en pantalla puede haber varios avisos juntos: el primero y los de "mas"
+      estado.anuncio = estado.anuncio ? Object.assign(unAviso(estado.anuncio), { mas: (Array.isArray(estado.anuncio.mas) ? estado.anuncio.mas : []).slice(0, 7).map(unAviso) }) : null;
       if (estado.modo === 'anuncio' && !estado.anuncio) estado.modo = 'cancion';
       estado.cinta = estado.cinta ? txt(estado.cinta, 500) : null;
       // saludos del directo (Facebook): uno en pantalla + una cola de espera

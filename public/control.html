@@ -1344,11 +1344,13 @@ function pintarAnunciosLado(L) {
       <div class="botones" style="margin-top:8px">
         <button class="prim" id="anMostrar">📺 Mostrar en pantalla</button>
         <button id="anCinta">🎞 Mostrar como cinta</button>
+        <button id="anSumar" style="grid-column:span 2" title="Se junta con los avisos que ya están en pantalla">➕ Sumar a la pantalla</button>
         <button id="anGuardar" style="grid-column:span 2">💾 Guardar para otro día</button>
       </div>
-      <p class="nota"><b>Mostrar en pantalla:</b> el anuncio ocupa toda la pantalla.<br><b>Cinta:</b> el texto corre por abajo, sin quitar la alabanza, foto o video que se está viendo.</p>`;
+      <p class="nota"><b>Mostrar en pantalla:</b> el anuncio ocupa toda la pantalla.<br><b>Sumar:</b> junta varios avisos en la misma pantalla (hasta 8).<br><b>Cinta:</b> el texto corre por abajo, sin quitar la alabanza, foto o video que se está viendo.</p>`;
     $('anNuevo').onclick = () => { anEdit = null; $('anTit').value = ''; $('anTxt').value = ''; pintarAnunciosLado(L); $('anTxt').focus(); };
     $('anMostrar').onclick = () => { const a = leerFormAnuncio(); if (a) mostrarAnuncio(a); };
+    $('anSumar').onclick = () => { const a = leerFormAnuncio(); if (a) sumarAnuncio(a); };
     $('anCinta').onclick = () => { const a = leerFormAnuncio(); if (a) ponerCintaAnuncio(a); };
     $('anGuardar').onclick = () => {
       const a = leerFormAnuncio(); if (!a) return;
@@ -1365,15 +1367,24 @@ function leerFormAnuncio() {
   return a;
 }
 const mostrarAnuncio = a => cambiar({ modo: 'anuncio', anuncio: { titulo: a.titulo, texto: a.texto }, negro: false, ocultarTexto: false });
+const avisosVivos = () => estado.modo === 'anuncio' && estado.anuncio ? [estado.anuncio].concat(estado.anuncio.mas || []).map(a => ({ titulo: a.titulo, texto: a.texto })) : [];
+const mismoAviso = (a, b) => a.titulo === b.titulo && a.texto === b.texto;
+const ponerAvisos = l => l.length ? cambiar({ modo: 'anuncio', anuncio: Object.assign({}, l[0], { mas: l.slice(1) }), negro: false, ocultarTexto: false }) : cambiar({ modo: 'cancion', anuncio: null });
+// suma el aviso a la pantalla; si ya estaba, lo quita
+function sumarAnuncio(a) {
+  const l = avisosVivos(), resto = l.filter(x => !mismoAviso(x, a));
+  if (resto.length === l.length) { if (l.length >= 8) return aviso('Ya hay 8 avisos en pantalla', true); resto.push({ titulo: a.titulo, texto: a.texto }); }
+  ponerAvisos(resto).then(() => aviso(`${resto.length} aviso${resto.length === 1 ? '' : 's'} en pantalla 📢`));
+}
 const ponerCintaAnuncio = a => cambiar({ cinta: [a.titulo, a.texto].filter(Boolean).join(' — ').replace(/\s*\n\s*/g, ' · ') });
 function pintarAnunciosCentro() {
   const l = estado.anuncios || [];
   cab('Anuncios', l.length ? 'Un clic para editar · doble clic para mostrar en la pantalla' : '');
-  const vivo = a => estado.modo === 'anuncio' && estado.anuncio && estado.anuncio.titulo === a.titulo && estado.anuncio.texto === a.texto;
+  const vivo = a => avisosVivos().some(x => mismoAviso(x, a));
   $('rejilla').innerHTML = l.length ? l.map(a => `
     <div class="diap ${vivo(a) ? 'envivo' : ''} ${anEdit === a.id ? 'sel' : ''}" data-id="${esc(a.id)}">
       <div class="pant anun">${a.titulo ? `<span class="at">${esc(a.titulo)}</span>` : ''}<span>${esc(a.texto.slice(0, 140)).replace(/\n/g, '<br>')}</span>
-        <span class="acc"><button data-acc="ver" title="Mostrar en pantalla">📺</button><button data-acc="cinta" title="Mostrar como cinta">🎞</button><button data-acc="borrar" title="Borrar">🗑</button></span></div>
+        <span class="acc"><button data-acc="ver" title="Mostrar en pantalla">📺</button><button data-acc="sumar" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button><button data-acc="cinta" title="Mostrar como cinta">🎞</button><button data-acc="borrar" title="Borrar">🗑</button></span></div>
       <div class="pie"><b>${vivo(a) ? '<span class="vivoTxt">● </span>' : ''}${esc(a.titulo || a.texto.split('\n')[0])}</b></div>
     </div>`).join('') : '<div class="vacio">Todavía no hay anuncios guardados.<br>Escribe uno a la izquierda y pulsa 💾 Guardar para otro día.</div>';
   const R = $('rejilla');
@@ -1382,6 +1393,7 @@ function pintarAnunciosCentro() {
     const a = l.find(x => x.id === d.dataset.id); if (!a) return;
     const acc = e.target.closest('button')?.dataset.acc;
     if (acc === 'ver') return mostrarAnuncio(a);
+    if (acc === 'sumar') return sumarAnuncio(a);
     if (acc === 'cinta') return ponerCintaAnuncio(a);
     if (acc === 'borrar') { if (confirm('¿Borrar este anuncio?')) { if (anEdit === a.id) anEdit = null; cambiar({ anuncios: l.filter(x => x.id !== a.id) }); } return; }
     anEdit = a.id; $('anTit').value = a.titulo; $('anTxt').value = a.texto; pintarTodo();
