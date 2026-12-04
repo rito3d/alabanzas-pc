@@ -22,6 +22,7 @@
   /* la letra vieja se va rápido para que la nueva aparezca enseguida */
   #texto.salir { opacity: 0; transition-duration: .12s; }
   #caja .ln { display: block; }
+  #caja .pal { display: inline-block; max-width: 100%; }
   #caja .pz { display: inline-block; white-space: pre-wrap; max-width: 100%; overflow-wrap: anywhere; }
   @keyframes aSubir { from { opacity: 0; transform: translateY(.6em); } to { opacity: 1; transform: none; } }
   @keyframes aAcercar { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
@@ -216,10 +217,15 @@ function envolver(caja, porLetra) {
   nodos.forEach(t => {
     const partes = porLetra ? [...t.textContent] : t.textContent.split(/(\s+)/);
     const f = document.createDocumentFragment();
+    let pal = null;
     partes.forEach(p => {
       if (!p) return;
-      if (/^\s+$/.test(p)) { f.appendChild(document.createTextNode(p)); return; }
-      const s = document.createElement('span'); s.className = 'pz'; s.textContent = p; f.appendChild(s); piezas.push(s);
+      if (/^\s+$/.test(p)) { pal = null; f.appendChild(document.createTextNode(p)); return; }
+      const s = document.createElement('span'); s.className = 'pz'; s.textContent = p; piezas.push(s);
+      if (!porLetra) { f.appendChild(s); return; }
+      // letra por letra: las letras de una palabra van juntas, para que la línea no corte la palabra
+      if (!pal) { pal = document.createElement('span'); pal.className = 'pal'; f.appendChild(pal); }
+      pal.appendChild(s);
     });
     t.parentNode.replaceChild(f, t);
   });
