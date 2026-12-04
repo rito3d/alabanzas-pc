@@ -160,6 +160,15 @@ function crearNube(op) {
     return cambiadas;
   }
 
+  // cambios hechos en la PC al culto de hoy de la app
+  async function subirPrograma() {
+    const pend = (op.obtenerProgramaPendiente ? op.obtenerProgramaPendiente() : []).slice(0, 200);
+    if (!pend.length) return;
+    const subidos = pend.map(d => [d.id, d.actualizada]);
+    await commit(pend.map(({ id, sello, _pendiente, ...d }) => escrituraCon(`${GRUPO}/estado/${id}`, d, true)));
+    op.programaSubido(subidos);
+  }
+
   // Cultos que se arman en la app (Cultos → culto con sus alabanzas): documentos c_ (culto), t_ (alabanza del culto), b_ (bloque)
   async function bajarPrograma() {
     let n = 0;
@@ -217,6 +226,7 @@ function crearNube(op) {
       const n = await bajarCanciones();     // primero las alabanzas...
       if (n) op.alBajar && op.alBajar(n);
       await sincronizarCulto();             // ...y después la lista del culto que las usa
+      await subirPrograma();
       try { await bajarPrograma(); } catch (e) { console.log('   [nube] cultos de la app: ' + e.message); }
       op.revisarCulto && op.revisarCulto();  // el culto de hoy armado en la app → lista del Control
       espera = 8000;

@@ -278,11 +278,20 @@ const nube = crearNube({
   },
   obtenerCulto: () => estado.listaCulto.slice(),
   aplicarPrograma(docs) {
-    for (const d of docs) programa[d.id] = d;
+    for (const d of docs) {
+      const local = programa[d.id];
+      if (local && local._pendiente && local.actualizada > (d.actualizada || '')) continue; // lo de la PC es más nuevo
+      programa[d.id] = d;
+    }
     guardarJSON(ARCH_PROGRAMA, programa);
     return docs.length;
   },
   revisarCulto: () => revisarCulto(),
+  obtenerProgramaPendiente: () => Object.values(programa).filter(d => d._pendiente),
+  programaSubido(subidos) {
+    for (const [id, actualizada] of subidos) if (programa[id] && programa[id].actualizada === actualizada) delete programa[id]._pendiente;
+    guardarJSON(ARCH_PROGRAMA, programa);
+  },
   aplicarCulto(lista) {
     estado.listaCulto = lista.filter(existe).filter((id, i, a) => a.indexOf(id) === i);
     guardarEstado(); emitir('estado', estado);
@@ -337,6 +346,49 @@ function revisarCulto(vaciarSiNada) {
   if (c) estado.listaCulto = ids; else if (vaciarSiNada) estado.listaCulto = [];
   guardarEstado(); emitir('estado', estado);
   if (c) console.log(`   [nube] culto de hoy de la app: ${c.nombre} (${ids.length} alabanzas)`);
+}
+// 1.8.4: lo que se agrega, quita u ordena en "Hoy" desde la PC también cambia el culto de hoy en la app.
+// "Vaciar" solo limpia la lista de la PC: no borra nada del culto de la app.
+function llevarCultoALaApp(antes, lista) {
+  const c = cultoDeApp();
+  if (!c || (!lista.length && antes.length > 1)) return;
+  const ahora = new Date().toISOString();
+  const poner = (t, cambios) => { programa[t.id] = { ...t, ...cambios, actualizada: ahora, _pendiente: true }; };
+  const quitadas = antes.filter(id => !lista.includes(id));
+  for (const t of c.turnos) if (quitadas.includes(t.cancionId)) poner(t, { borrada: true });
+  const quedan = c.turnos.filter(t => !quitadas.includes(t.cancionId));
+  const cultos = Object.values(programa).filter(d => d.id.startsWith('c_') && !d.borrada && d.fecha === c.fecha)
+    .sort((a, b) => String(a.actualizada || '').localeCompare(String(b.actualizada || '')));
+  const rango = (cu, tipo) => { const i = (cu.primero === 'coros' ? ['coros', 'adoracion', ''] : ['adoracion', 'coros', '']).indexOf(tipo || ''); return i < 0 ? 2 : i; };
+  // un turno por alabanza, en el orden de la PC (las que faltan en la app se crean)
+  const orden = lista.map(id => quedan.find(t => t.cancionId === id) || { cancionId: id, nuevo: true });
+  const valores = orden.filter(t => !t.nuevo).map(t => +t.orden || 0).sort((a, b) => a - b);
+  let ultimo = valores.length ? valores[valores.length - 1] : 0;
+  while (valores.length < orden.length) { ultimo = Math.max(ultimo + 1, Date.now()); valores.push(ultimo); }
+  let previo = null;
+  orden.forEach((t, i) => {
+    const vecino = previo || orden.find(x => !x.nuevo);
+    let cu = cultos.findIndex(x => x.id === (t.nuevo ? vecino && vecino.cultoId : t.cultoId));
+    if (cu < 0) cu = cultos.length - 1;
+    let tipo = t.nuevo ? (vecino && vecino.tipo) || '' : t.tipo || '';
+    // si en la PC se movió a otra parte del culto, toma la parte de la alabanza de arriba
+    if (previo) {
+      const cp = cultos.findIndex(x => x.id === previo.cultoId);
+      if (cu < cp || (cu === cp && rango(cultos[cu], tipo) < rango(cultos[cu], previo.tipo))) { cu = cp; tipo = previo.tipo || ''; }
+    }
+    const cultoId = cultos[cu].id;
+    if (t.nuevo) {
+      const song = canciones.find(x => x.id === t.cancionId) || {};
+      const nuevo = { id: 't_' + crypto.randomBytes(6).toString('hex'), cultoId, cancionId: t.cancionId, cantante: song.cantante || '', tono: song.tono || '', tipo, orden: valores[i], borrada: false };
+      poner(nuevo, {}); previo = nuevo;
+    } else {
+      if (t.cultoId !== cultoId || (t.tipo || '') !== tipo || (+t.orden || 0) !== valores[i]) poner(t, { cultoId, tipo, orden: valores[i] });
+      previo = { ...t, cultoId, tipo };
+    }
+  });
+  guardarJSON(ARCH_PROGRAMA, programa);
+  revisarCulto();
+  nube.marcarCancion(); // sube los cambios pronto
 }
 // 1.7.6: si quedó un ensayo elegido con la 1.7.5, se quita y "Hoy" vuelve a ser solo el culto de hoy
 if ('cultoElegido' in estado) { delete estado.cultoElegido; delete estado.cultoElegidoDia; estado.cultoAppFirma = '-'; revisarCulto(true); }
@@ -598,7 +650,10 @@ const servidor = http.createServer(async (req, res) => {
 
       guardarEstado();
       emitir('estado', estado);
-      if (JSON.stringify(estado.listaCulto) !== antes.culto) nube.marcarCulto();
+      if (JSON.stringify(estado.listaCulto) !== antes.culto) {
+        llevarCultoALaApp(JSON.parse(antes.culto), estado.listaCulto.slice());
+        nube.marcarCulto();
+      }
       if (estado.cancionId !== antes.id || estado.seccion !== antes.sec) nube.marcarEnVivo();
       return json(res, 200, estado);
     }
