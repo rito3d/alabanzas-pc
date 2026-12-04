@@ -613,15 +613,15 @@ const servidor = http.createServer(async (req, res) => {
       // cómo se ve: tarjeta arriba o abajo, un saludo a pantalla completa, o un muro con varios
       estado.saludoModo = ['arriba', 'abajo', 'grande', 'muro'].includes(estado.saludoModo) ? estado.saludoModo : 'arriba';
       const limpiarSaludo = s => s && txt(s.n, 60).trim() && txt(s.m, 280).trim() ? { id: txt(s.id || crypto.randomUUID(), 40), n: txt(s.n, 60).trim(), l: txt(s.l, 60).trim(), m: txt(s.m, 280).trim() } : null;
-      estado.saludos = (Array.isArray(estado.saludos) ? estado.saludos : []).map(limpiarSaludo).filter(Boolean).slice(0, 50);
+      estado.saludos = (Array.isArray(estado.saludos) ? estado.saludos : []).map(limpiarSaludo).filter(Boolean).slice(0, 100);
       if ('saludo' in cambios) {
         const s = limpiarSaludo(cambios.saludo);
         // la hora en que se va la pone el servidor, igual para la LED y para OBS
         estado.saludo = s ? Object.assign(s, { hasta: estado.saludoDur ? Date.now() + estado.saludoDur * 1000 : 0 }) : null;
       }
       if ('muro' in cambios) {
-        const items = (cambios.muro && Array.isArray(cambios.muro.items) ? cambios.muro.items : []).map(limpiarSaludo).filter(Boolean).slice(0, 6);
-        estado.muro = items.length ? { id: crypto.randomUUID(), items, hasta: estado.saludoDur ? Date.now() + estado.saludoDur * 1000 : 0 } : null;
+        const items = (cambios.muro && Array.isArray(cambios.muro.items) ? cambios.muro.items : []).map(limpiarSaludo).filter(Boolean).slice(0, 40);
+        estado.muro = items.length ? { id: txt(cambios.muro.id || crypto.randomUUID(), 40), items, hasta: estado.saludoDur ? Date.now() + estado.saludoDur * 1000 : 0 } : null;
       }
       if ('crono' in cambios && estado.crono) {
         const c = estado.crono, resto = Math.min(86400, Math.max(0, parseInt(c.resto) || 0));

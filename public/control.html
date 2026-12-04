@@ -1397,17 +1397,24 @@ function leerSaludo() {
 }
 function limpiarFormSaludo() { $('saNom').value = ''; $('saLug').value = ''; $('saMsg').value = ''; $('saNom').focus(); }
 const mostrarSaludo = s => cambiar({ saludo: s }).then(() => aviso('Saludo en pantalla 💬'));
-// muro: los saludos dados primero y luego los de la cola, hasta 6; los mostrados salen de la cola
-function mostrarMuro(primeros) {
-  const cola = (estado.saludos || []).slice(), items = primeros.concat(cola.splice(0, Math.max(0, 6 - primeros.length)));
-  if (!items.length) return aviso('No hay saludos: escribe uno o agrégalos a la cola', true);
-  cambiar({ muro: { items }, saludos: cola }).then(() => aviso(`Muro con ${items.length} saludo${items.length === 1 ? '' : 's'} 🧱`));
+// muro: todos en una sola ventana. Si ya está en pantalla, se le suman los nuevos; si no, entran los dados y toda la cola.
+const MAX_MURO = 40;
+const muroVivo = () => estado.muro && (!estado.muro.hasta || estado.muro.hasta > Date.now()) ? estado.muro : null;
+function mostrarMuro(primeros, resto) {
+  const vivo = muroVivo(), antes = vivo ? vivo.items : [];
+  const cola = (resto || estado.saludos || []).slice();
+  const nuevos = primeros.map((s, i) => Object.assign({ id: 's' + Date.now().toString(36) + i }, s));
+  if (!vivo || !nuevos.length) nuevos.push(...cola.splice(0, Math.max(0, MAX_MURO - antes.length - nuevos.length)));
+  if (!nuevos.length) return aviso(antes.length >= MAX_MURO ? 'El muro está lleno: quítalo para empezar otro' : 'No hay saludos: escribe uno o agrégalos a la cola', true);
+  if (antes.length + nuevos.length > MAX_MURO) return aviso('El muro está lleno: quítalo para empezar otro', true);
+  const items = antes.concat(nuevos);
+  cambiar({ muro: { id: vivo ? vivo.id : '', items }, saludos: cola }).then(() => aviso(`Muro con ${items.length} saludo${items.length === 1 ? '' : 's'} 🧱`));
 }
 // siguiente: el primero de la cola (en modo muro, los siguientes 6)
 function siguienteSaludo() {
   const cola = (estado.saludos || []).slice();
   if (!cola.length) return aviso('No quedan saludos en la cola', true);
-  if ((estado.saludoModo || 'arriba') === 'muro') return mostrarMuro([]);
+  if ((estado.saludoModo || 'arriba') === 'muro') { const v = muroVivo(); if (!v) return mostrarMuro([]); const n = cola.splice(0, MAX_MURO - v.items.length); return n.length ? mostrarMuro(n, cola) : aviso('El muro está lleno: quítalo para empezar otro', true); }
   const s = cola.shift(); cambiar({ saludo: s, saludos: cola }).then(() => aviso('Saludo en pantalla 💬'));
 }
 function pintarSaludosLado(L) {
@@ -1420,7 +1427,7 @@ function pintarSaludosLado(L) {
       <textarea id="saMsg" rows="3" maxlength="280" placeholder="Saludo (ej.: ¡Bendiciones a toda la iglesia!)" style="margin-top:6px;min-height:96px;font-family:inherit;font-size:14px"></textarea>
       <div class="botones" style="margin-top:8px"><button class="prim" id="saVer">💬 Mostrar ahora</button><button id="saCola">＋ A la cola</button></div>
       <div class="sub">Cómo se ve</div>
-      <div class="seg" id="saModo"><button data-v="arriba" title="Tarjeta arriba; la letra sigue visible">Arriba</button><button data-v="abajo" title="Tarjeta abajo; la letra sigue visible">Abajo</button><button data-v="grande" title="Un saludo a pantalla completa, con letra grande">En grande</button><button data-v="muro" title="Varios saludos a la vez (hasta 6), a pantalla completa">Muro</button></div>
+      <div class="seg" id="saModo"><button data-v="arriba" title="Tarjeta arriba; la letra sigue visible">Arriba</button><button data-v="abajo" title="Tarjeta abajo; la letra sigue visible">Abajo</button><button data-v="grande" title="Un saludo a pantalla completa, con letra grande">En grande</button><button data-v="muro" title="Todos los saludos que quieras en una sola ventana">Muro</button></div>
       <div id="saModoNota" class="nota" style="margin:6px 2px 0"></div>
       <div class="sub">Dónde se ve</div>
       <div class="seg" id="saDonde"><button data-v="led">Pantalla LED</button><button data-v="obs">Solo OBS</button><button data-v="ambos">Las dos</button></div>
@@ -1431,7 +1438,7 @@ function pintarSaludosLado(L) {
       <button id="saQuitarLado" class="oculto" style="width:100%;margin-top:10px">✖ Quitar el saludo de la pantalla</button>
       <div id="saObs" class="nota"></div>`;
     $('saVer').onclick = () => {
-      // en modo muro: el saludo escrito (si hay) va primero y se completa con la cola, hasta 6
+      // en modo muro: el saludo escrito se suma al muro; sin muro en pantalla, entra junto con toda la cola
       if ((estado.saludoModo || 'arriba') === 'muro') {
         const escrito = $('saNom').value.trim() || $('saMsg').value.trim();
         const s = escrito ? leerSaludo() : null; if (escrito && !s) return;
@@ -1451,7 +1458,7 @@ function pintarSaludosLado(L) {
   const modo = estado.saludoModo || 'arriba';
   $('saModo').querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.v === modo));
   $('saModoNota').textContent = { arriba: 'La tarjeta sale arriba y la letra sigue visible. Ideal mientras se canta.', abajo: 'La tarjeta sale abajo y la letra sigue visible.',
-    grande: 'Un saludo ocupa toda la pantalla, con letra grande. Ideal cuando el expositor lee los saludos.', muro: 'Hasta 6 saludos a la vez a pantalla completa: el saludo escrito arriba (si hay) y los primeros de la cola.' }[modo];
+    grande: 'Un saludo ocupa toda la pantalla, con letra grande. Ideal cuando el expositor lee los saludos.', muro: 'Todos en una sola ventana. Muestra el muro y sigue sumando saludos: se acomodan solos (hasta 40).' }[modo];
   $('saVer').textContent = modo === 'muro' ? '🧱 Mostrar muro' : '💬 Mostrar ahora';
   $('saTam').classList.toggle('oculto', modo === 'grande' || modo === 'muro');
   $('saTam').previousElementSibling.classList.toggle('oculto', modo === 'grande' || modo === 'muro');
@@ -1469,8 +1476,8 @@ function pintarSaludosLado(L) {
 function pintarSaludosCentro() {
   const l = estado.saludos || [], esMuro = (estado.saludoModo || 'arriba') === 'muro';
   const vivos = esMuro ? (estado.muro ? estado.muro.items : []) : (estado.saludo ? [estado.saludo] : []);
-  cab('Saludos', l.length ? (esMuro ? `${l.length} en la cola · el muro muestra hasta 6 a la vez` : 'Un clic para mostrar · ✕ para quitarlo de la cola') : '',
-    (l.length ? `<button class="chico prim" id="saSig">${esMuro ? '🧱 Siguientes 6 ▶' : 'Siguiente saludo ▶'}</button>` : '') +
+  cab('Saludos', l.length ? (esMuro ? `${l.length} en la cola · un clic suma ese saludo al muro` : 'Un clic para mostrar · ✕ para quitarlo de la cola') : '',
+    (l.length ? `<button class="chico prim" id="saSig">${esMuro ? (muroVivo() ? '🧱 Sumar toda la cola ▶' : '🧱 Mostrar toda la cola ▶') : 'Siguiente saludo ▶'}</button>` : '') +
     (vivos.length ? '<button class="chico" id="saQuitar">✖ Quitar de la pantalla</button>' : ''));
   if ($('saQuitar')) $('saQuitar').onclick = () => cambiar({ saludo: null, muro: null });
   if ($('saSig')) $('saSig').onclick = siguienteSaludo;
@@ -1487,10 +1494,7 @@ function pintarSaludosCentro() {
     const x = l.find(y => y.id === d.dataset.id); if (!x) return;
     const resto = l.filter(y => y.id !== x.id);
     if (e.target.closest('[data-acc="quitar"]')) return cambiar({ saludos: resto });
-    if (esMuro) { // en el muro: ese saludo va primero y se completa con la cola
-      const cola = resto.slice(), items = [x].concat(cola.splice(0, 5));
-      return cambiar({ muro: { items }, saludos: cola }).then(() => aviso(`Muro con ${items.length} saludo${items.length === 1 ? '' : 's'} 🧱`));
-    }
+    if (esMuro) return mostrarMuro([x], resto); // en el muro: ese saludo se suma
     cambiar({ saludo: x, saludos: resto }).then(() => aviso('Saludo en pantalla 💬'));
   };
 }

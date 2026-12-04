@@ -210,7 +210,7 @@ const CSS_SALUDO = `
   .saludo .sn span, .sGrande .sn span, .sMuro .sn span { color: #d4d4dc; font-weight: 500; }
   .saludo .sm { font-size: 3.1em; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
   /* un saludo a pantalla completa */
-  .sGrande, .sMuro { position: absolute; inset: 0; background: rgba(6,8,20,.95); font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #fff;
+  .sGrande, .sMuro { position: absolute; inset: 0; background: rgba(6,8,20,.35); text-shadow: 0 .4vh 1.6vh rgba(0,0,0,.95), 0 0 .5vh #000; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #fff;
     opacity: 0; transition: opacity .35s cubic-bezier(0.23, 1, 0.32, 1); z-index: 6; }
   .sGrande.on, .sMuro.on { opacity: 1; }
   .sGrande { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2.2vh; padding: 0 8%; }
@@ -221,17 +221,43 @@ const CSS_SALUDO = `
   /* muro: varios saludos a la vez */
   .sMuro { display: flex; flex-direction: column; padding: 4vh 4%; gap: 2.5vh; }
   .sMuro .sTag { text-align: center; }
-  .sMuro .g { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 2.2vh; min-height: 0; }
+  .sMuro .g { --k: 1; flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 2.2vh; min-height: 0; }
   .sMuro .g.uno { grid-template-columns: 1fr; }
-  .sMuro .c { display: flex; gap: 1.8vh; align-items: center; background: rgba(255,255,255,.07); border: .2vh solid rgba(255,255,255,.14); border-radius: 2vh; padding: 2vh; min-height: 0; overflow: hidden; }
-  .sMuro .av { width: 8vh; height: 8vh; font-size: 3.8vh; }
-  .sMuro .sn { color: #ffd36b; font-weight: 700; font-size: 3vh; }
-  .sMuro .sm { font-size: 3.6vh; font-weight: 600; line-height: 1.2; margin-top: .6vh; overflow-wrap: anywhere; }
-  @media (prefers-reduced-motion: reduce) { .saludo, .saludo.arriba, .saludo.on { transition: opacity .3s; transform: translate(-50%, 0); } }`;
+  .sMuro .c { display: flex; gap: 1.8vh; align-items: center; background: rgba(10,10,22,.72); border: .2vh solid rgba(255,255,255,.14); border-radius: 2vh; padding: calc(var(--k) * 2vh); min-height: 0; min-width: 0; overflow: hidden; }
+  .sMuro .av { width: calc(var(--k) * 8vh); height: calc(var(--k) * 8vh); font-size: calc(var(--k) * 3.8vh); }
+  .sMuro .sn { color: #ffd36b; font-weight: 700; font-size: calc(var(--k) * 3vh); }
+  .sMuro .sm { font-size: calc(var(--k) * 3.6vh); font-weight: 600; line-height: 1.2; margin-top: .6vh; overflow-wrap: anywhere; }
+  /* entrada animada del saludo en grande y de cada tarjeta del muro */
+  .sGrande.on .sTag { animation: sBaja .6s cubic-bezier(.23,1,.32,1) .1s both; }
+  .sGrande.on .av { animation: sPop .7s cubic-bezier(.34,1.56,.64,1) .25s both, sAro 1.6s ease-out .9s 3; }
+  .sGrande.on .sn { animation: sSube .6s cubic-bezier(.23,1,.32,1) .55s both; }
+  .sGrande .sm b { display: inline-block; font-weight: inherit; }
+  .sGrande.on .sm b { animation: sSube .55s cubic-bezier(.34,1.56,.64,1) both; }
+  .sMuro .c.nueva { animation: sPop .6s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes sBaja { from { opacity: 0; transform: translateY(-4vh); } }
+  @keyframes sSube { from { opacity: 0; transform: translateY(5vh) scale(.8); } }
+  @keyframes sPop { from { opacity: 0; transform: scale(.3); } }
+  @keyframes sAro { from { box-shadow: 0 0 0 0 rgba(255,211,107,.9); } to { box-shadow: 0 0 0 6vh rgba(255,211,107,0); } }
+  @media (prefers-reduced-motion: reduce) { .sGrande *, .sMuro * { animation: none !important; }
+    .saludo, .saludo.arriba, .saludo.on { transition: opacity .3s; transform: translate(-50%, 0); } }`;
 const inicial = n => escaparHTML((String(n || '').trim()[0] || '?').toUpperCase());
 const nombreSaludo = s => escaparHTML(s.n) + (s.l ? `<span> · desde ${escaparHTML(s.l)}</span>` : '');
 // letra del saludo en grande: más corto = más grande
 const tamGrande = m => (m.length < 50 ? 9 : m.length < 110 ? 7 : m.length < 180 ? 5.6 : 4.6) + 'vh';
+// letra del mensaje en grande, palabra por palabra
+const palabras = m => String(m).split(/\s+/).filter(Boolean).map((w, i) => `<b style="animation-delay:${(.85 + Math.min(i * .12, 3)).toFixed(2)}s">${escaparHTML(w)}</b>`).join(' ');
+// muro: columnas según cuántos son, y la letra se achica hasta que todos entren
+function pintarMuro(muro, items, antes) {
+  const n = items.length, col = n <= 1 ? 1 : n <= 8 ? 2 : n <= 18 ? 3 : 4;
+  let k = 0;
+  muro.innerHTML = '<div class="sTag">NOS SALUDAN EN EL DIRECTO</div><div class="g">' + items.map(s => {
+    const nueva = !antes.includes(s.id);
+    return `<div class="c${nueva ? ' nueva' : ''}"${nueva ? ` style="animation-delay:${Math.min(k++ * .12, 2.5).toFixed(2)}s"` : ''}><div class="av">${inicial(s.n)}</div><div class="tx" style="min-width:0"><div class="sn">${nombreSaludo(s)}</div><div class="sm">${escaparHTML(s.m)}</div></div></div>`;
+  }).join('') + '</div>';
+  const g = muro.querySelector('.g'); g.style.gridTemplateColumns = `repeat(${col}, minmax(0, 1fr))`;
+  const noCabe = () => [...g.children].some(c => c.querySelector('.tx').offsetHeight > c.clientHeight - 6);
+  for (let t = 1; t > .25 && (g.style.setProperty('--k', t.toFixed(2)), noCabe()); t -= .05);
+}
 function crearSaludo(cont) {
   const st = document.createElement('style'); st.textContent = CSS_SALUDO; document.head.appendChild(st);
   const card = document.createElement('div'); card.className = 'saludo';
@@ -239,7 +265,7 @@ function crearSaludo(cont) {
   const grande = document.createElement('div'); grande.className = 'sGrande';
   const muro = document.createElement('div'); muro.className = 'sMuro';
   cont.append(card, grande, muro);
-  let actual = '', timers = [];
+  let actual = '', timers = [], enMuro = [];
   const vigente = (x, desfase) => x && (!x.hasta || x.hasta - (Date.now() - desfase) > 0);
   // d = { saludo, muro, modo, tam, visible, ahora }
   return d => {
@@ -248,9 +274,9 @@ function crearSaludo(cont) {
     const modo = d.modo || 'arriba';
     const x = modo === 'muro' ? d.muro : d.saludo;
     const ver = d.visible && vigente(x, desfase);
-    const clave = ver ? modo + ':' + x.id + ':' + (d.tam || '') : '';
+    const clave = ver ? modo + ':' + x.id + ':' + (d.tam || '') + (modo === 'muro' ? ':' + x.items.map(s => s.id).join() : '') : '';
     const todos = [card, grande, muro];
-    if (!ver) { todos.forEach(e => e.classList.remove('on')); actual = ''; return; }
+    if (!ver) { todos.forEach(e => e.classList.remove('on')); actual = ''; enMuro = []; return; }
     const tm = TAM_SALUDO[d.tam] || TAM_SALUDO.grande;
     card.style.setProperty('--t', tm.t); card.style.maxWidth = tm.ancho;
     const el = modo === 'muro' ? muro : modo === 'grande' ? grande : card;
@@ -263,16 +289,19 @@ function crearSaludo(cont) {
           card.querySelector('.sn').innerHTML = nombreSaludo(x);
           card.querySelector('.sm').textContent = x.m;
         } else if (el === grande) {
-          grande.innerHTML = `<div class="sTag">SALUDO EN EL DIRECTO</div><div class="av">${inicial(x.n)}</div><div class="sn">${nombreSaludo(x)}</div><div class="sm" style="font-size:${tamGrande(x.m)}">${escaparHTML(x.m)}</div>`;
+          grande.innerHTML = `<div class="sTag">SALUDO EN EL DIRECTO</div><div class="av">${inicial(x.n)}</div><div class="sn">${nombreSaludo(x)}</div><div class="sm" style="font-size:${tamGrande(x.m)}">${palabras(x.m)}</div>`;
         } else {
-          muro.innerHTML = `<div class="sTag">NOS SALUDAN EN EL DIRECTO</div><div class="g ${x.items.length === 1 ? 'uno' : ''}">` +
-            x.items.map(s => `<div class="c"><div class="av">${inicial(s.n)}</div><div style="min-width:0"><div class="sn">${nombreSaludo(s)}</div><div class="sm">${escaparHTML(s.m)}</div></div></div>`).join('') + '</div>';
+          pintarMuro(muro, x.items, enMuro); enMuro = x.items.map(s => s.id);
         }
         el.classList.add('on');
       };
-      const habia = todos.some(e => e.classList.contains('on'));
-      todos.forEach(e => e.classList.remove('on'));
-      if (habia) timers.push(setTimeout(poner, 330)); else poner();
+      if (el === muro && muro.classList.contains('on')) poner(); // el muro ya está: solo entran las tarjetas nuevas
+      else {
+        if (el !== muro) enMuro = [];
+        const habia = todos.some(e => e.classList.contains('on'));
+        todos.forEach(e => e.classList.remove('on'));
+        if (habia) timers.push(setTimeout(poner, 330)); else poner();
+      }
     }
     if (x.hasta) timers.push(setTimeout(() => { todos.forEach(e => e.classList.remove('on')); actual = ''; }, x.hasta - (Date.now() - desfase)));
   };
