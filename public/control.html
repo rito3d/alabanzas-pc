@@ -788,11 +788,25 @@ function pintarHoy(L) {
           <span class="num">${ic}</span><div class="t"><b>${esc(nom)}</b><small>${esc(det)}</small></div>
           <button class="mini" data-acc="subirR">▲</button><button class="mini" data-acc="bajarR">▼</button><button class="mini" data-acc="quitarR">✖</button></div>`;
       }).join('') : '<div class="nota" style="padding:0 6px">Marca con ⭐ las fotos, videos, presentaciones, audios o versículos que vas a usar hoy.</div>'}
+      <div class="sub">📢 Anuncios</div>
+      ${(estado.anuncios || []).length ? estado.anuncios.map((a, i) => {
+        const vivo = avisosVivos().some(x => mismoAviso(x, a));
+        return `<div class="item ${anEdit === a.id ? 'sel' : ''} ${vivo ? 'envivo' : ''}" data-k="a:${esc(a.id)}">
+          <span class="num">${i + 1}</span><div class="t"><b>${esc(a.titulo || a.texto.split('\n')[0])}</b><small>${vivo ? '🔴 En pantalla' : 'Anuncio'}</small></div>
+          <button class="mini" data-acc="verA" title="Mostrar solo este (otra vez para quitarlo)">📺</button><button class="mini" data-acc="sumarA" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button></div>`;
+      }).join('') : '<div class="nota" style="padding:0 6px">Los que guardes en 📢 Anuncios aparecen aquí.</div>'}
     </div>`;
   $('vaciarHoy').onclick = () => confirm('¿Vaciar el culto de hoy? No se borra nada: solo se quita de esta lista.') && cambiar({ listaCulto: [], recursosHoy: [] });
   L.querySelector('.scroll').onclick = e => {
     const it = e.target.closest('.item'); if (!it) return;
     const k = it.dataset.k, acc = e.target.closest('button')?.dataset.acc;
+    if (k.startsWith('a:')) {
+      const a = (estado.anuncios || []).find(x => x.id === k.slice(2)); if (!a) return;
+      if (acc === 'verA') return alternarAnuncio(a);
+      if (acc === 'sumarA') return sumarAnuncio(a);
+      seccion = 'anuncios'; localStorage.setItem('seccion', seccion); pintarTodo();
+      return editarAnuncio(a);
+    }
     if (acc && acc.endsWith('C')) {
       const id = k.slice(2), l = estado.listaCulto.slice(), i = l.indexOf(id);
       if (acc === 'quitarC') l.splice(i, 1);
@@ -1345,21 +1359,37 @@ function pintarAnunciosLado(L) {
         <button class="prim" id="anMostrar">📺 Mostrar en pantalla</button>
         <button id="anCinta">🎞 Mostrar como cinta</button>
         <button id="anSumar" style="grid-column:span 2" title="Se junta con los avisos que ya están en pantalla">➕ Sumar a la pantalla</button>
-        <button id="anGuardar" style="grid-column:span 2">💾 Guardar para otro día</button>
+        <button id="anGuardar" style="grid-column:span 2">💾 Guardar sin mostrar</button>
       </div>
-      <p class="nota"><b>Mostrar en pantalla:</b> el anuncio ocupa toda la pantalla.<br><b>Sumar:</b> junta varios avisos en la misma pantalla (hasta 8).<br><b>Cinta:</b> el texto corre por abajo, sin quitar la alabanza, foto o video que se está viendo.</p>`;
-    $('anNuevo').onclick = () => { anEdit = null; $('anTit').value = ''; $('anTxt').value = ''; pintarAnunciosLado(L); $('anTxt').focus(); };
-    $('anMostrar').onclick = () => { const a = leerFormAnuncio(); if (a) mostrarAnuncio(a); };
-    $('anSumar').onclick = () => { const a = leerFormAnuncio(); if (a) sumarAnuncio(a); };
-    $('anCinta').onclick = () => { const a = leerFormAnuncio(); if (a) ponerCintaAnuncio(a); };
-    $('anGuardar').onclick = () => {
-      const a = leerFormAnuncio(); if (!a) return;
-      const l = (estado.anuncios || []).slice(), i = l.findIndex(x => x.id === anEdit);
-      if (i >= 0) l[i] = Object.assign({}, l[i], a); else { anEdit = 'a' + Date.now().toString(36); l.unshift(Object.assign({ id: anEdit }, a)); }
-      cambiar({ anuncios: l }).then(() => aviso('Anuncio guardado ✔'));
-    };
+      <p class="nota">Cada anuncio queda guardado por separado: elige cuál sale desde la lista.<br><b>Mostrar en pantalla:</b> el anuncio ocupa toda la pantalla.<br><b>Sumar:</b> junta varios avisos en la misma pantalla (hasta 8).<br><b>Cinta:</b> el texto corre por abajo, sin quitar la alabanza, foto o video que se está viendo.</p>`;
+    $('anNuevo').onclick = () => { limpiarFormAnuncio(); $('anTxt').focus(); };
+    // todo anuncio que se usa queda guardado aparte, y la caja queda libre para el siguiente
+    const usar = async hacer => { const a = leerFormAnuncio(); if (!a) return; await guardarAnuncio(a); limpiarFormAnuncio(); await hacer(a); };
+    $('anMostrar').onclick = () => usar(mostrarAnuncio);
+    $('anSumar').onclick = () => usar(sumarAnuncio);
+    $('anCinta').onclick = () => usar(ponerCintaAnuncio);
+    $('anGuardar').onclick = () => usar(() => aviso('Anuncio guardado ✔'));
   }
   $('anCab').textContent = anEdit ? '✏️ Editando anuncio' : '📢 Nuevo anuncio';
+}
+function editarAnuncio(a) { anEdit = a.id; $('anTit').value = a.titulo; $('anTxt').value = a.texto; pintarTodo(); }
+function limpiarFormAnuncio() {
+  anEdit = null;
+  if ($('anTit')) { $('anTit').value = ''; $('anTxt').value = ''; }
+  pintarTodo();
+}
+// si se está editando uno, se cambia ese; si no, se crea otro (sin repetir los iguales)
+function guardarAnuncio(a) {
+  const l = (estado.anuncios || []).slice(), i = l.findIndex(x => x.id === anEdit);
+  if (i >= 0) l[i] = Object.assign({}, l[i], a);
+  else if (l.some(x => mismoAviso(x, a))) return Promise.resolve();
+  else l.unshift(Object.assign({ id: 'a' + Date.now().toString(36) }, a));
+  return cambiar({ anuncios: l });
+}
+// desde la columna de Hoy: sale solo ese anuncio; si ya está solo en pantalla, se quita
+function alternarAnuncio(a) {
+  const l = avisosVivos();
+  return l.length === 1 && mismoAviso(l[0], a) ? ponerAvisos([]) : mostrarAnuncio(a);
 }
 function leerFormAnuncio() {
   const a = { titulo: $('anTit').value.trim(), texto: $('anTxt').value.trim() };
@@ -1386,7 +1416,7 @@ function pintarAnunciosCentro() {
       <div class="pant anun">${a.titulo ? `<span class="at">${esc(a.titulo)}</span>` : ''}<span>${esc(a.texto.slice(0, 140)).replace(/\n/g, '<br>')}</span>
         <span class="acc"><button data-acc="ver" title="Mostrar en pantalla">📺</button><button data-acc="sumar" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button><button data-acc="cinta" title="Mostrar como cinta">🎞</button><button data-acc="borrar" title="Borrar">🗑</button></span></div>
       <div class="pie"><b>${vivo(a) ? '<span class="vivoTxt">● </span>' : ''}${esc(a.titulo || a.texto.split('\n')[0])}</b></div>
-    </div>`).join('') : '<div class="vacio">Todavía no hay anuncios guardados.<br>Escribe uno a la izquierda y pulsa 💾 Guardar para otro día.</div>';
+    </div>`).join('') : '<div class="vacio">Todavía no hay anuncios guardados.<br>Escribe uno a la izquierda y pulsa 💾 Guardar sin mostrar.</div>';
   const R = $('rejilla');
   R.onclick = e => {
     const d = e.target.closest('.diap'); if (!d) return;
@@ -1396,7 +1426,7 @@ function pintarAnunciosCentro() {
     if (acc === 'sumar') return sumarAnuncio(a);
     if (acc === 'cinta') return ponerCintaAnuncio(a);
     if (acc === 'borrar') { if (confirm('¿Borrar este anuncio?')) { if (anEdit === a.id) anEdit = null; cambiar({ anuncios: l.filter(x => x.id !== a.id) }); } return; }
-    anEdit = a.id; $('anTit').value = a.titulo; $('anTxt').value = a.texto; pintarTodo();
+    editarAnuncio(a);
   };
   R.ondblclick = e => { const d = e.target.closest('.diap'); if (!d || e.target.closest('button')) return; const a = l.find(x => x.id === d.dataset.id); if (a) mostrarAnuncio(a); };
 }
