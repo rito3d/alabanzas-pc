@@ -142,6 +142,7 @@
   <div id="cantante"></div>
   <div id="rotulo"><div class="rb"></div><div class="rc"><b></b><span></span></div></div>
   <div class="capa" id="recurso"><div id="recMedio"></div><div class="capa" id="recOscuro"></div><div id="trLuz"></div></div>
+  <canvas class="capa" id="trHoja" style="display:none;width:100%;height:100%;pointer-events:none"></canvas>
   <div id="crono"><div class="ct"></div><div class="anillo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle class="arco" cx="50" cy="50" r="46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="0" style="transition:stroke-dashoffset .3s linear"/></svg><div class="cn"></div></div><div class="ch"></div></div>
   <div id="cinta"><span></span></div>
   <div class="capa" id="capaSaludo" style="pointer-events:none"></div>
@@ -309,13 +310,15 @@ function ponerRecurso() {
   const entrando = !!r && !capa.classList.contains('on');
   capa.style.setProperty('--td', T.d + 'ms');
   capa.classList.toggle('zm', T.m === 'zoom');
-  capa.style.transition = (T.m === 'ninguna' || (T.m === 'barrido' && entrando)) ? 'none' : '';
+  capa.style.transition = (T.m === 'ninguna' || T.m === 'pagina' || (T.m === 'barrido' && entrando)) ? 'none' : '';
   if (T.m === 'barrido' && entrando) { capa.style.background = 'transparent'; setTimeout(() => { capa.style.background = ''; }, T.d + 60); }
   capa.classList.toggle('on', !!r);
   if (!r) {
     if (recursoActual) {
-      recursoActual = '';
-      if (T.m === 'ninguna') vaciar(cont);
+      recursoActual = ''; terminarHoja();
+      const ultimo = cont.lastElementChild;
+      if (T.m === 'pagina' && ultimo) { pasarHoja(fotoDe(ultimo), durHoja(T), false); vaciar(cont); }
+      else if (T.m === 'ninguna') vaciar(cont);
       else { [...cont.children].forEach(v => apagarVolumen(v, T.d)); setTimeout(() => { if (!recursoActual) vaciar(cont); }, T.d + 150); }
     }
     return;
@@ -326,6 +329,7 @@ function ponerRecurso() {
     ? `/recursos/${r.archivo}/${String((er.p || 0) + 1).padStart(3, '0')}${(er.s || 0) < ((r.pasos && r.pasos[er.p || 0]) || 1) - 1 ? '-' + ((er.s || 0) + 1) : ''}.png?v=${r.v || 0}`
     : '/recursos/' + encodeURIComponent(r.archivo);
   if (url !== recursoActual) {
+    terminarHoja();
     recursoActual = url; reinicioActual = (estado.medio && estado.medio.n) || 0;
     let el;
     if (r.tipo === 'video') {
@@ -340,6 +344,8 @@ function ponerRecurso() {
     if (r.tipo === 'video') el.addEventListener('loadeddata', mostrar, { once: true }); else el.onload = mostrar;
     cont.appendChild(el);
   }
+  const actual = cont.lastElementChild; // cómo se ve, para la foto de "Pasar página"
+  if (actual) { actual.dataset.llenar = r.ajuste === 'llenar' ? '1' : ''; actual.dataset.osc = r.oscuro || 0; }
   medio();
 }
 function medio() {
@@ -372,7 +378,7 @@ function ponerAudio() {
 // ---------- 1.8.0: transiciones entre fotos, videos, presentaciones y el resto de la LED ----------
 // Fundido, barrido de luz y zoom se hacen sobre la capa de los archivos. "Por negro" y "tarjeta de título"
 // tapan la pantalla, cambian lo de abajo y la destapan. Cada archivo puede tener la suya (r.trans); si no, la general (efectos).
-const TRANS = ['ninguna', 'fundido', 'barrido', 'zoom', 'negro', 'tarjeta'];
+const TRANS = ['ninguna', 'fundido', 'barrido', 'zoom', 'pagina', 'negro', 'tarjeta'];
 const esp = ms => new Promise(r => setTimeout(r, ms));
 const CURVA = 'cubic-bezier(0.23, 1, 0.32, 1)';
 let trAplicar = null, instante = false, retenerVideo = false, listoRec = Promise.resolve();
@@ -398,10 +404,79 @@ function luzBarrido(ms, curva) {
   const l = $('trLuz'); l.getAnimations().forEach(a => a.cancel());
   l.animate([{ left: '-9%', opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .85 }, { left: '91%', opacity: 0 }], { duration: ms, easing: curva });
 }
+// 1.8.8: "Pasar página": la foto del archivo se dobla desde la esquina de abajo, como la hoja de un libro
+let finHoja = null;
+function terminarHoja() { if (finHoja) finHoja(); }
+function fotoDe(el) {
+  const W = Math.min(1920, Math.round(innerWidth * (devicePixelRatio || 1))) || 960, H = Math.round(W * innerHeight / innerWidth) || 540;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight;
+  if (w && h) { const k = (el.dataset.llenar ? Math.max : Math.min)(W / w, H / h); g.drawImage(el, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k); }
+  const osc = (+el.dataset.osc || 0) / 100; if (osc) { g.fillStyle = `rgba(0,0,0,${osc})`; g.fillRect(0, 0, W, H); }
+  return c;
+}
+// parte de un polígono que queda a un lado del doblez
+function recortar(poli, nx, ny, m, s) {
+  const o = [];
+  poli.forEach((a, k) => {
+    const b = poli[(k + 1) % poli.length], da = s * (a[0] * nx + a[1] * ny - m), db = s * (b[0] * nx + b[1] * ny - m);
+    if (da >= 0) o.push(a);
+    if (da * db < 0) { const f = da / (da - db); o.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+  });
+  return o;
+}
+function dibujarHoja(x, foto, p) {
+  const W = foto.width, H = foto.height;
+  x.clearRect(0, 0, W, H);
+  if (p <= 0) { x.drawImage(foto, 0, 0); return; }
+  if (p >= 1) return;
+  const e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  const px = W - 2 * W * e, py = H - Math.sin(Math.PI * e) * H * .35;
+  let nx = W - px, ny = H - py; const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
+  const mx = (W + px) / 2, my = (H + py) / 2, m = mx * nx + my * ny, R = [[0, 0], [W, 0], [W, H], [0, H]];
+  const queda = recortar(R, nx, ny, m, -1), sale = recortar(R, nx, ny, m, 1), u = W / 960;
+  const trazar = q => { x.beginPath(); q.forEach((v, k) => k ? x.lineTo(v[0], v[1]) : x.moveTo(v[0], v[1])); x.closePath(); };
+  const sombra = (q, largo, paradas) => {
+    if (q.length < 3) return;
+    const g = x.createLinearGradient(mx, my, mx + nx * largo * u, my + ny * largo * u);
+    paradas.forEach(s => g.addColorStop(s[0], s[1])); x.fillStyle = g; trazar(q); x.fill();
+  };
+  sombra(sale, 130, [[0, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]);
+  if (queda.length > 2) { x.save(); trazar(queda); x.clip(); x.drawImage(foto, 0, 0); x.restore(); sombra(queda, -50, [[0, 'rgba(0,0,0,.25)'], [1, 'rgba(0,0,0,0)']]); }
+  if (sale.length > 2) {
+    const doblada = sale.map(v => { const d = v[0] * nx + v[1] * ny - m; return [v[0] - 2 * d * nx, v[1] - 2 * d * ny]; });
+    x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 35 * u; x.fillStyle = '#e9e6df'; trazar(doblada); x.fill(); x.restore();
+    sombra(doblada, -220, [[0, 'rgba(0,0,0,.35)'], [.15, 'rgba(255,255,255,.7)'], [.5, 'rgba(0,0,0,.05)'], [1, 'rgba(0,0,0,.18)']]);
+  }
+}
+// entra = false: la hoja se va y deja ver lo de abajo · entra = true: la hoja llega y se acuesta encima
+function pasarHoja(foto, ms, entra, alTerminar) {
+  terminarHoja();
+  const c = $('trHoja'), x = c.getContext('2d'); c.width = foto.width; c.height = foto.height;
+  dibujarHoja(x, foto, entra ? 1 : 0); c.style.display = 'block';
+  let t0 = null, cuadro = 0, seguro = 0;
+  const fin = () => { if (finHoja !== fin) return; finHoja = null; cancelAnimationFrame(cuadro); clearTimeout(seguro); c.style.display = 'none'; if (alTerminar) alTerminar(); };
+  const paso = t => { if (t0 === null) t0 = t; const k = Math.min(1, (t - t0) / ms); dibujarHoja(x, foto, entra ? 1 - k : k); if (k < 1) cuadro = requestAnimationFrame(paso); else fin(); };
+  finHoja = fin; cuadro = requestAnimationFrame(paso); seguro = setTimeout(fin, ms + 600);
+}
+const durHoja = T => Math.max(900, T.d);
+
 // el archivo nuevo ya está listo: entra con la transición y el anterior se va
 function entradaRecurso(el, viejos, T, entrando) {
   const quitarViejos = ms => setTimeout(() => viejos.forEach(quitar), ms);
   if (T.m === 'ninguna' || T.m === 'negro' || T.m === 'tarjeta') { el.style.transition = 'none'; el.style.opacity = 1; viejos.forEach(quitar); return; }
+  if (T.m === 'pagina') {
+    el.style.transition = 'none'; el.style.opacity = 1;
+    if (entrando) { // venía de la letra: la hoja llega por encima
+      const capa = $('recurso'); capa.style.visibility = 'hidden'; retenerVideo = true; medio();
+      pasarHoja(fotoDe(el), durHoja(T), true, () => { capa.style.visibility = ''; retenerVideo = false; medio(); });
+    } else {
+      const antes = viejos.filter(v => v.style.opacity !== '0').pop();
+      if (antes) pasarHoja(fotoDe(antes), durHoja(T), false);
+    }
+    viejos.forEach(quitar); return;
+  }
   if (T.m === 'zoom') {
     const tr = `opacity ${T.d}ms ${CURVA}, transform ${T.d}ms ${CURVA}`;
     el.style.transition = 'none'; el.style.opacity = 0; el.style.transform = 'scale(.88)'; void el.offsetWidth;

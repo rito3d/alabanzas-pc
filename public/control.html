@@ -1987,7 +1987,7 @@ setInterval(() => {
   $('vPos').value = Math.round(v.currentTime / v.duration * 1000);
 }, 300);
 // 1.8.0: transiciones entre fotos, videos, presentaciones y el resto de la LED
-const TRANSICIONES = { ninguna: 'Ninguna (corte directo)', fundido: 'Fundido', barrido: 'Barrido de luz ✨', zoom: 'Zoom suave', negro: 'Por negro', tarjeta: 'Tarjeta de título ✨' };
+const TRANSICIONES = { ninguna: 'Ninguna (corte directo)', fundido: 'Fundido', barrido: 'Barrido de luz ✨', zoom: 'Zoom suave', pagina: 'Pasar página 📖', negro: 'Por negro', tarjeta: 'Tarjeta de título ✨' };
 const opcionesTrans = sel => Object.entries(TRANSICIONES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v}</option>`).join('');
 const ANIMACIONES = { desvanecer: 'Desvanecer (suave)', subir: 'Subir línea por línea', acercar: 'Acercar', enfocar: 'Enfocar', palabras: 'Palabra por palabra', maquina: 'Máquina de escribir', brillo: 'Brillo dorado', coro: 'Coro que se ilumina ✨', barrido: 'Barrido de luz ✨' };
 // 1.7.4: efectos de la LED (cantante, Biblia, anuncios, cronómetro)

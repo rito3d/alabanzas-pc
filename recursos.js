@@ -112,7 +112,7 @@ function crearRecursos({ carpeta, archivoDatos, alCambiar, alBorrar }) {
     if ('oscuro' in c) r.oscuro = Math.min(90, Math.max(0, parseInt(c.oscuro) || 0));
     if ('ajuste' in c) r.ajuste = c.ajuste === 'llenar' ? 'llenar' : 'contener';
     // 1.8.0: transición propia de este archivo ('' = usar la general)
-    if ('trans' in c) r.trans = ['ninguna', 'fundido', 'barrido', 'zoom', 'negro', 'tarjeta'].includes(c.trans) ? c.trans : '';
+    if ('trans' in c) r.trans = ['ninguna', 'fundido', 'barrido', 'zoom', 'pagina', 'negro', 'tarjeta'].includes(c.trans) ? c.trans : '';
     guardar(); alCambiar();
     return r;
   }

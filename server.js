@@ -585,7 +585,7 @@ const servidor = http.createServer(async (req, res) => {
       estado.tamanoLetra = Math.min(200, Math.max(40, parseInt(estado.tamanoLetra) || 100));
       if (!['cancion', 'recurso', 'biblia', 'anuncio'].includes(estado.modo)) estado.modo = 'cancion';
       const txt = (x, max) => String(x == null ? '' : x).slice(0, max);
-      const TRANS = ['ninguna', 'fundido', 'barrido', 'zoom', 'negro', 'tarjeta'];
+      const TRANS = ['ninguna', 'fundido', 'barrido', 'zoom', 'pagina', 'negro', 'tarjeta'];
       const ANIMS = ['desvanecer', 'subir', 'acercar', 'enfocar', 'palabras', 'maquina', 'brillo', 'coro', 'barrido'];
       if (!ANIMS.includes(estado.animacion)) estado.animacion = 'desvanecer';
       if (estado.animCoro && !ANIMS.includes(estado.animCoro)) estado.animCoro = '';
