@@ -603,6 +603,7 @@
         <div class="rango"><span>🎤 Cantante</span><select id="efCantante" style="flex:1"><option value="rotulo">Rótulo que se va solo</option><option value="fijo">Rótulo que se queda</option><option value="simple">Texto simple (como antes)</option></select></div>
         <div class="rango"><span>📖 Biblia</span><select id="efBiblia" style="flex:1"><option value="versiculo">Cita primero, luego el texto</option><option value="simple">Simple (como antes)</option></select></div>
         <div class="rango"><span>📢 Anuncios</span><select id="efAnuncio" style="flex:1"><option value="tarjeta">Tarjeta con rebote suave</option><option value="simple">Simple (como antes)</option></select></div>
+        <div class="rango"><span>🧊 Estilo</span><select id="efEstilo" style="flex:1" title="Cómo se ven los avisos, la cinta y los comentarios del directo en la LED"><option value="clasico">Clásico (como antes)</option><option value="cristal">Cristal líquido en avisos y comentarios</option></select></div>
         <div class="rango"><span>⏱ Cronómetro</span><select id="efAnillo" style="flex:1"><option value="1">Con anillo que se vacía</option><option value="0">Solo los números</option></select></div>
         <div class="rango"><span>🎞 Transición</span><select id="efTransicion" style="flex:1" title="Cómo cambia la LED entre fotos, videos, presentaciones y alabanzas. Cada archivo puede tener la suya (⚙)."></select></div>
         <div class="rango"><span>⏱ Duración</span><input type="range" id="efTransDur" min="300" max="2000" step="100" style="flex:1"><span id="efTransDurV" style="min-width:42px;text-align:right"></span></div>
@@ -1937,6 +1938,7 @@ function pintarEnVivo() {
   const ef = estado.efectos || {};
   $('efCantante').value = ef.cantante || 'rotulo'; $('efBiblia').value = ef.biblia || 'versiculo';
   $('efAnuncio').value = ef.anuncio || 'tarjeta'; $('efAnillo').value = ef.anillo === false ? '0' : '1';
+  $('efEstilo').value = ef.estilo || 'clasico';
   $('efTransicion').value = ef.transicion || 'fundido';
   if (document.activeElement !== $('efTransDur')) $('efTransDur').value = ef.transDur || 600;
   $('efTransDurV').textContent = ((ef.transDur || 600) / 1000).toFixed(1).replace('.', ',') + ' s';
@@ -1995,6 +1997,7 @@ const cambiarEfecto = (k, v) => cambiar({ efectos: Object.assign({}, estado.efec
 $('efCantante').onchange = () => cambiarEfecto('cantante', $('efCantante').value);
 $('efBiblia').onchange = () => cambiarEfecto('biblia', $('efBiblia').value);
 $('efAnuncio').onchange = () => cambiarEfecto('anuncio', $('efAnuncio').value);
+$('efEstilo').onchange = () => cambiarEfecto('estilo', $('efEstilo').value);
 $('efAnillo').onchange = () => cambiarEfecto('anillo', $('efAnillo').value === '1');
 $('efTransicion').innerHTML = opcionesTrans('fundido');
 $('efTransicion').onchange = () => cambiarEfecto('transicion', $('efTransicion').value);

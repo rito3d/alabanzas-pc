@@ -596,6 +596,7 @@ const servidor = http.createServer(async (req, res) => {
         biblia: ['versiculo', 'simple'].includes(ef.biblia) ? ef.biblia : 'versiculo',
         anuncio: ['tarjeta', 'simple'].includes(ef.anuncio) ? ef.anuncio : 'tarjeta',
         anillo: ef.anillo !== false,
+        estilo: ef.estilo === 'cristal' ? 'cristal' : 'clasico',
         // 1.8.0: transición general entre fotos, videos, presentaciones y el resto de la LED
         transicion: TRANS.includes(ef.transicion) ? ef.transicion : 'fundido',
         transDur: Math.min(2000, Math.max(300, parseInt(ef.transDur) || 600))

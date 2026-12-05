@@ -106,6 +106,16 @@
   .anCard .anIco { flex: none; width: 2.1em; height: 2.1em; border-radius: .5em; background: linear-gradient(180deg, #fbab4e, #f0782b); display: flex; align-items: center; justify-content: center; }
   .anCard .anIco svg { width: 58%; height: 58%; }
   .anCard .anTit { margin: 0 0 .15em; }
+  /* 1.8.9: estilo "cristal líquido" para avisos, comentarios del directo y cinta */
+  body.cristal .anCard, body.cristal .saludo, body.cristal .sMuro .c, body.cristal #cinta { background: linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.07) 45%, rgba(255,255,255,.14)); -webkit-backdrop-filter: blur(1.8vh) saturate(190%) brightness(.92); backdrop-filter: blur(1.8vh) saturate(190%) brightness(.92); border: .18vh solid rgba(255,255,255,.3); box-shadow: inset .25vh .25vh .15vh rgba(255,255,255,.55), inset -.15vh -.15vh .15vh rgba(255,255,255,.3), inset 0 0 2.4vh rgba(255,255,255,.12), 0 1.4vh 4vh rgba(0,0,0,.4); }
+  body.cristal .anCard { border-radius: 1em; }
+  body.cristal .saludo { border-radius: 4em; text-shadow: 0 .1em .4em rgba(0,0,0,.7); }
+  body.cristal .sMuro .c { border-radius: 4vh; }
+  body.cristal .sGrande { -webkit-backdrop-filter: blur(3.5vh) saturate(180%) brightness(.65); backdrop-filter: blur(3.5vh) saturate(180%) brightness(.65); }
+  body.cristal .anCard .anIco, body.cristal .saludo .av, body.cristal .sMuro .av, body.cristal .sGrande .av { border-radius: 50%; box-shadow: inset .25vh .25vh .2vh rgba(255,255,255,.65), 0 .6vh 1.6vh rgba(0,0,0,.35); }
+  body.cristal .saludo .sn span, body.cristal .sMuro .sn span { color: #fff; }
+  body.cristal #cinta { left: 1.5%; right: 1.5%; bottom: 1.5vh; border-radius: 9vh; transform: translateY(140%); }
+  body.cristal #cinta.on { transform: none; }
   /* rótulo del cantante */
   #rotulo { position: absolute; left: 4%; bottom: 7%; display: flex; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #fff; pointer-events: none; }
   #rotulo .rb { width: .9vh; background: #fbbf24; border-radius: 1vh; transform: scaleY(0); transform-origin: bottom; transition: transform .3s ease-in .35s; }
@@ -566,7 +576,7 @@ async function pintarYa() {
     cant = c && estado.mostrarCantante && !estado.ocultarTexto && quien ? '🎤 ' + quien : '';
     tituloCancion = c ? c.titulo : '';
   } else if (modo === 'anuncio' && estado.anuncio && !estado.ocultarTexto) {
-    const lista = [estado.anuncio].concat(estado.anuncio.mas || []), tarjeta = ef.anuncio !== 'simple';
+    const lista = [estado.anuncio].concat(estado.anuncio.mas || []), tarjeta = ef.estilo === 'cristal' || ef.anuncio !== 'simple';
     html = lista.map(a => {
       const h = (a.titulo ? `<div class="anTit">${escaparHTML(a.titulo)}</div>` : '') +
         `<div class="anTxt">${escaparHTML(a.texto).replace(/\n/g, '<br>')}</div>`;
@@ -575,6 +585,7 @@ async function pintarYa() {
     if (lista.length > 1) html = `<div class="anVarios${lista.length > 3 ? ' dos' : ''}">${html}</div>`;
     if (tarjeta) anim = 'tarjeta';
   }
+  document.body.classList.toggle('cristal', ef.estilo === 'cristal');
   ponerTexto(html, anim);
   const conRotulo = !!cant && ef.cantante !== 'simple';
   $('cantante').textContent = conRotulo ? '' : cant;
