@@ -220,6 +220,10 @@ function pantallaLED() {
 function encajarLED() {
   if (!led || led.isDestroyed()) return;
   const d = pantallaLED(); if (!d) return;
+  // Si ya está bien puesta en su pantalla, no se toca: sacarla de pantalla completa
+  // hace que la LED parpadee y muestre el escritorio por un momento.
+  const b = led.getBounds(), p = d.bounds;
+  if (led.isFullScreen() && b.x === p.x && b.y === p.y && b.width === p.width && b.height === p.height) return;
   encajando = true;
   led.setFullScreen(false);
   led.setBounds(d.bounds);
@@ -393,7 +397,11 @@ app.whenReady().then(async () => {
   // si se desconecta o se reconecta el convertidor HDMI, la LED se acomoda sola
   screen.on('display-added', () => { menu(); setTimeout(() => { if (!led) abrirLED(); else encajarLED(); }, 2000); });
   screen.on('display-removed', () => { menu(); if (led && !pantallaLED()) cerrarLED(); else setTimeout(encajarLED, 1000); });
-  screen.on('display-metrics-changed', () => setTimeout(encajarLED, 800));
+  // Solo si cambia el tamaño o la posición de una pantalla. Windows también avisa cuando la barra
+  // de tareas aparece o se esconde (al escribir o hacer clic en el Control), y eso no debe mover la LED.
+  screen.on('display-metrics-changed', (e, d, cambios) => {
+    if (cambios.includes('bounds') || cambios.includes('scaleFactor') || cambios.includes('rotation')) setTimeout(encajarLED, 800);
+  });
   // si se cae la parte gráfica (GPU) del programa, se vuelve a abrir la LED
   app.on('child-process-gone', (e, d) => { if (d.type === 'GPU' && d.reason !== 'clean-exit') reabrirLED('Falló la parte gráfica'); });
 });
