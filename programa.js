@@ -17,6 +17,9 @@ app.setPath('userData', path.join(app.getPath('appData'), 'Alabanzas MMM'));
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 // videos y audios del culto suenan en la pantalla LED sin tener que hacer clic antes
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// que Windows no ponga encima del video su recuadro de ⏮ ⏯ ⏭ (controles multimedia del sistema):
+// los videos se manejan solo desde los botones del Control
+app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,MediaSessionService,GlobalMediaControls');
 
 const NOMBRE = 'MMM LED';
 // los datos se quedan en la misma carpeta de antes (alabanzas, fotos, código del grupo)

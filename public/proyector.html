@@ -165,6 +165,9 @@
     position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.12);
     color: #fff; font: 16px system-ui; padding: 10px 16px; border-radius: 10px; transition: opacity .6s;
   }
+  /* nunca mostrar botones de reproducir/pausar encima de los videos de la LED */
+  video::-webkit-media-controls, video::-webkit-media-controls-enclosure, video::-webkit-media-controls-overlay-play-button { display: none !important; }
+  video { pointer-events: none; }
 </style>
 </head>
 <body>
@@ -213,7 +216,7 @@ function ponerFondo(nombre) {
     const url = '/fondos/' + encodeURIComponent(nombre);
     if (/\.(mp4|webm|mov|m4v)$/i.test(nombre)) {
       const v = document.createElement('video');
-      Object.assign(v, { src: url, muted: true, loop: true, autoplay: true, playsInline: true });
+      Object.assign(v, { src: url, muted: true, loop: true, autoplay: true, playsInline: true, controls: false, disablePictureInPicture: true });
       v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
       v.addEventListener('canplay', () => { v.play().catch(() => {}); capa.classList.add('visible'); }, { once: true });
       capa.appendChild(v);
@@ -372,7 +375,7 @@ function ponerRecurso() {
     let el;
     if (r.tipo === 'video') {
       el = document.createElement('video');
-      Object.assign(el, { src: url, playsInline: true, muted: vistaPrevia, preload: 'auto' });
+      Object.assign(el, { src: url, playsInline: true, muted: vistaPrevia, preload: 'auto', controls: false, disablePictureInPicture: true });
       if (vistaPrevia) el.setAttribute('muted', '');
       el.addEventListener('loadeddata', () => medio(), { once: true });
     } else { el = new Image(); el.src = url; el.decoding = 'async'; }
