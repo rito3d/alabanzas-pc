@@ -1380,7 +1380,13 @@ function pintarAnunciosLado(L) {
     $('anMostrar').onclick = () => usar(mostrarAnuncio);
     $('anSumar').onclick = () => usar(sumarAnuncio);
     $('anCinta').onclick = () => usar(ponerCintaAnuncio);
-    $('anGuardar').onclick = () => usar(() => aviso('Anuncio guardado ✔'));
+    $('anGuardar').onclick = async () => {
+      const a = leerFormAnuncio(); if (!a) return;
+      const viejo = anEdit && (estado.anuncios || []).find(x => x.id === anEdit);
+      await guardarAnuncio(a);
+      if (viejo && !mismoAviso(viejo, a)) await corregirEnPantalla(viejo, a);
+      limpiarFormAnuncio(); aviso(viejo ? 'Anuncio corregido ✔' : 'Anuncio guardado ✔');
+    };
     $('anQuitarFlot').onclick = () => cambiar({ avisoFlot: null });
     // al cambiar dónde sale, lo que ya está en pantalla se pasa al lugar nuevo
     $('anLugar').onclick = e => {
@@ -1394,7 +1400,9 @@ function pintarAnunciosLado(L) {
     $('anTam').onclick = e => { const b = e.target.closest('button'); if (b) cambiar({ avisoTam: b.dataset.v }); };
     $('anDur').onclick = e => { const b = e.target.closest('button'); if (b) cambiar({ avisoDur: +b.dataset.v }); };
   }
-  $('anCab').textContent = anEdit ? '✏️ Editando anuncio' : '📢 Nuevo anuncio';
+  $('anCab').textContent = anEdit ? '✏️ Corrigiendo anuncio' : '📢 Nuevo anuncio';
+  $('anGuardar').textContent = anEdit ? '💾 Guardar cambios' : '💾 Guardar sin mostrar';
+  $('anNuevo').textContent = anEdit ? '✖ Cancelar' : '＋ Nuevo';
   const lug = anLugar(), marcar = (id, v) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.v === String(v)));
   marcar('anLugar', lug); marcar('anEntra', estado.avisoEntra || 'auto'); marcar('anTam', estado.avisoTam || 'grande'); marcar('anDur', estado.avisoDur ?? 30);
   $('anDurCaja').classList.toggle('oculto', lug === 'centro');
@@ -1403,7 +1411,19 @@ function pintarAnunciosLado(L) {
   $('anNotaLugar').textContent = lug === 'centro' ? 'El anuncio ocupa toda la pantalla y quita la letra, foto o video hasta que pases a otra cosa.'
     : 'El aviso sale encima de la letra, foto o video, sin quitarlos. La letra se corre para que no la tape.';
 }
-function editarAnuncio(a) { anEdit = a.id; $('anTit').value = a.titulo; $('anTxt').value = a.texto; pintarTodo(); }
+function editarAnuncio(a) {
+  anEdit = a.id; $('anTit').value = a.titulo; $('anTxt').value = a.texto; pintarTodo();
+  // el cuadro para corregirlo queda a la vista, listo para escribir
+  const t = $('anTxt'); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+}
+// 1.9.2: si el anuncio corregido está en pantalla, se cambia ahí también
+function corregirEnPantalla(viejo, nuevo) {
+  const cambia = l => l.map(x => mismoAviso(x, viejo) ? soloAviso(nuevo) : x), c = {};
+  const ce = avisosCentro(), fl = avisosFlot();
+  if (ce.some(x => mismoAviso(x, viejo))) { const l = cambia(ce); c.anuncio = Object.assign({}, l[0], { mas: l.slice(1) }); }
+  if (fl.some(x => mismoAviso(x, viejo))) c.avisoFlot = { items: cambia(fl) };
+  return Object.keys(c).length ? cambiar(c) : Promise.resolve();
+}
 function limpiarFormAnuncio() {
   anEdit = null;
   if ($('anTit')) { $('anTit').value = ''; $('anTxt').value = ''; }
@@ -1450,12 +1470,12 @@ function sumarAnuncio(a) {
 const ponerCintaAnuncio = a => cambiar({ cinta: [a.titulo, a.texto].filter(Boolean).join(' — ').replace(/\s*\n\s*/g, ' · ') });
 function pintarAnunciosCentro() {
   const l = estado.anuncios || [];
-  cab('Anuncios', l.length ? 'Un clic para editar · doble clic para mostrar en la pantalla' : '');
+  cab('Anuncios', l.length ? '✏️ o un clic para corregir · doble clic para mostrar en la pantalla' : '');
   const vivo = enPantalla;
   $('rejilla').innerHTML = l.length ? l.map(a => `
     <div class="diap ${vivo(a) ? 'envivo' : ''} ${anEdit === a.id ? 'sel' : ''}" data-id="${esc(a.id)}">
       <div class="pant anun">${a.titulo ? `<span class="at">${esc(a.titulo)}</span>` : ''}<span>${esc(a.texto.slice(0, 140)).replace(/\n/g, '<br>')}</span>
-        <span class="acc"><button data-acc="ver" title="Mostrar en pantalla">📺</button><button data-acc="sumar" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button><button data-acc="cinta" title="Mostrar como cinta">🎞</button><button data-acc="borrar" title="Borrar">🗑</button></span></div>
+        <span class="acc"><button data-acc="editar" title="Corregir este anuncio">✏️</button><button data-acc="ver" title="Mostrar en pantalla">📺</button><button data-acc="sumar" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button><button data-acc="cinta" title="Mostrar como cinta">🎞</button><button data-acc="borrar" title="Borrar">🗑</button></span></div>
       <div class="pie"><b>${vivo(a) ? '<span class="vivoTxt">● </span>' : ''}${esc(a.titulo || a.texto.split('\n')[0])}</b></div>
     </div>`).join('') : '<div class="vacio">Todavía no hay anuncios guardados.<br>Escribe uno a la izquierda y pulsa 💾 Guardar sin mostrar.</div>';
   const R = $('rejilla');
@@ -1463,6 +1483,7 @@ function pintarAnunciosCentro() {
     const d = e.target.closest('.diap'); if (!d) return;
     const a = l.find(x => x.id === d.dataset.id); if (!a) return;
     const acc = e.target.closest('button')?.dataset.acc;
+    if (acc === 'editar') return editarAnuncio(a);
     if (acc === 'ver') return mostrarAnuncio(a);
     if (acc === 'sumar') return sumarAnuncio(a);
     if (acc === 'cinta') return ponerCintaAnuncio(a);
