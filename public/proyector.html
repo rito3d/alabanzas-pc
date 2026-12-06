@@ -116,6 +116,29 @@
   body.cristal .saludo .sn span, body.cristal .sMuro .sn span { color: #fff; }
   body.cristal #cinta { left: 1.5%; right: 1.5%; bottom: 1.5vh; border-radius: 9vh; transform: translateY(140%); }
   body.cristal #cinta.on { transform: none; }
+  /* 1.9.1: avisos flotantes (arriba, abajo o a un costado) encima de la letra, foto o video */
+  #avFlot { --t: 1; --w: 64%; --bx: 0; --by: 0; --ex: 0; --ey: 0; --es: 1; position: absolute; width: var(--w); display: flex; flex-direction: column; gap: .5em;
+    font: 600 calc(var(--t) * 3.4vh) "Segoe UI", system-ui, Arial, sans-serif; line-height: 1.22; color: #fff; opacity: 0; z-index: 4;
+    transform: translate(var(--bx), var(--by)) translate(var(--ex), var(--ey)) scale(var(--es));
+    transition: transform .75s var(--ease-out), opacity .45s var(--ease-out); }
+  #avFlot.on { --ex: 0 !important; --ey: 0 !important; --es: 1 !important; opacity: 1; }
+  #avFlot.arriba { top: 4%; left: 50%; --bx: -50%; }
+  #avFlot.abajo { bottom: 5%; left: 50%; --bx: -50%; }
+  #avFlot.izquierda { left: 3%; top: 50%; --by: -50%; }
+  #avFlot.derecha { right: 3%; top: 50%; --by: -50%; }
+  #capaAviso.conCinta #avFlot.abajo { bottom: calc(9.4vh + 2.5%); }
+  #avFlot.e-arriba { --ey: -130vh; } #avFlot.e-abajo { --ey: 130vh; } #avFlot.e-izquierda { --ex: -130vw; } #avFlot.e-derecha { --ex: 130vw; } #avFlot.e-zoom { --es: .4; }
+  #avFlot.varios.arriba, #avFlot.varios.abajo { display: grid; grid-template-columns: 1fr 1fr; }
+  #avFlot .anCard { display: flex; width: 100%; box-sizing: border-box; }
+  body:not(.cristal) #avFlot .anCard { background: rgba(10,10,16,.9); border: .12em solid rgba(245,176,65,.6); }
+  #avFlot .anTxt { overflow-wrap: anywhere; }
+  #avFlot .anCard.nuevo { animation: aPop .6s var(--ease-out) both; }
+  /* entrada del anuncio a pantalla completa según por dónde entra */
+  @keyframes aEntArriba { from { opacity: 0; transform: translateY(-70vh); } to { opacity: 1; transform: none; } }
+  @keyframes aEntAbajo { from { opacity: 0; transform: translateY(70vh); } to { opacity: 1; transform: none; } }
+  @keyframes aEntIzq { from { opacity: 0; transform: translateX(-90vw); } to { opacity: 1; transform: none; } }
+  @keyframes aEntDer { from { opacity: 0; transform: translateX(90vw); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #avFlot { transition: opacity .2s !important; } }
   /* rótulo del cantante */
   #rotulo { position: absolute; left: 4%; bottom: 7%; display: flex; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #fff; pointer-events: none; }
   #rotulo .rb { width: .9vh; background: #fbbf24; border-radius: 1vh; transform: scaleY(0); transform-origin: bottom; transition: transform .3s ease-in .35s; }
@@ -155,6 +178,7 @@
   <canvas class="capa" id="trHoja" style="display:none;width:100%;height:100%;pointer-events:none"></canvas>
   <div id="crono"><div class="ct"></div><div class="anillo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle class="arco" cx="50" cy="50" r="46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="0" style="transition:stroke-dashoffset .3s linear"/></svg><div class="cn"></div></div><div class="ch"></div></div>
   <div id="cinta"><span></span></div>
+  <div class="capa" id="capaAviso" style="pointer-events:none"><div id="avFlot"></div></div>
   <div class="capa" id="capaSaludo" style="pointer-events:none"></div>
   <div class="capa" id="brillo"></div>
   <div class="capa" id="negro"></div>
@@ -210,7 +234,9 @@ function ponerFondo(nombre) {
 // ---------- letra con tamaño automático ----------
 function ajustar() {
   const zona = $('texto'), caja = $('caja');
-  const max = zona.clientHeight / 5.2 * (estado.tamanoLetra || 100) / 100;
+  // 1.9.1: el anuncio a pantalla completa puede ser más chico o más grande
+  const fAn = estado.modo === 'anuncio' ? ({ chico: .5, normal: .75, grande: 1, enorme: 1.35 }[estado.avisoTam] || 1) : 1;
+  const max = zona.clientHeight / 5.2 * (estado.tamanoLetra || 100) / 100 * fAn;
   let lo = 10, hi = Math.max(12, max);
   caja.style.fontSize = hi + 'px';
   if (caja.scrollHeight <= zona.clientHeight && caja.scrollWidth <= zona.clientWidth) return;
@@ -272,7 +298,9 @@ function animar(tipo) {
   }
   // 1.7.4: anuncio en tarjeta de vidrio con un rebote suave
   else if (tipo === 'tarjeta') {
-    caja.querySelectorAll('.anCard').forEach((c, j) => { c.style.animation = `aTarjeta .8s var(--ease-out) ${j * 0.18}s both`; });
+    // 1.9.1: por dónde entra (de arriba, de abajo, de un costado, zoom o aparecer); "auto" = el rebote de siempre
+    const k = { arriba: 'aEntArriba', abajo: 'aEntAbajo', izquierda: 'aEntIzq', derecha: 'aEntDer', zoom: 'aPop', fundido: 'aAparecer' }[estado.avisoEntra] || 'aTarjeta';
+    caja.querySelectorAll('.anCard, .anSimple').forEach((c, j) => { c.style.animation = `${k} ${k === 'aTarjeta' || k === 'aPop' ? '.8s' : '.9s'} var(--ease-out) ${j * 0.18}s both`; });
     caja.querySelectorAll('.anIco').forEach(c => { c.style.animation = 'aIcono .7s var(--ease-out) .3s both'; });
     caja.querySelectorAll('.anTit, .anTxt').forEach((c, j) => { c.style.animation = `aSubir .5s var(--ease-out) ${0.45 + j * 0.12}s both`; });
   }
@@ -580,10 +608,10 @@ async function pintarYa() {
     html = lista.map(a => {
       const h = (a.titulo ? `<div class="anTit">${escaparHTML(a.titulo)}</div>` : '') +
         `<div class="anTxt">${escaparHTML(a.texto).replace(/\n/g, '<br>')}</div>`;
-      return tarjeta ? `<div class="anCard"><div class="anIco"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></div><div>${h}</div></div>` : `<div>${h}</div>`;
+      return tarjeta ? `<div class="anCard"><div class="anIco"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></div><div>${h}</div></div>` : `<div class="anSimple">${h}</div>`;
     }).join('');
     if (lista.length > 1) html = `<div class="anVarios${lista.length > 3 ? ' dos' : ''}">${html}</div>`;
-    if (tarjeta) anim = 'tarjeta';
+    if (tarjeta || (estado.avisoEntra && estado.avisoEntra !== 'auto')) anim = 'tarjeta';
   }
   document.body.classList.toggle('cristal', ef.estilo === 'cristal');
   ponerTexto(html, anim);
@@ -600,12 +628,14 @@ async function pintarYa() {
   const md = estado.saludoModo || 'arriba', xs = md === 'muro' ? estado.muro : estado.saludo;
   const saludoVisible = !!xs && (!xs.hasta || xs.hasta > Date.now()) && ['led', 'ambos'].includes(estado.saludoDonde || 'led');
   ponerSaludo({ saludo: estado.saludo, muro: estado.muro, modo: md, tam: estado.saludoTam, visible: saludoVisible });
+  const avLado = ponerAvisoFlot();
   $('capaSaludo').classList.toggle('conCinta', !!estado.cinta); // si corre la cinta, el saludo va encima de ella
+  $('capaAviso').classList.toggle('conCinta', !!estado.cinta);
   if (saludoVisible) $('cantante').style.opacity = 0;            // y el nombre del cantante no queda debajo de la tarjeta
   ponerRotulo(conRotulo && !saludoVisible ? quien : '', tituloCancion, ef.cantante === 'fijo');
   // con la tarjeta arriba o abajo, la letra se corre para que el saludo no la tape (y vuelve cuando se va)
   clearTimeout(pintar._acomodo);
-  pintar._acomodo = setTimeout(() => acomodarLetra(saludoVisible && (md === 'arriba' || md === 'abajo') ? md : ''), 400);
+  pintar._acomodo = setTimeout(() => saludoVisible && (md === 'arriba' || md === 'abajo') ? acomodarLetra(md, document.querySelector('#capaSaludo .saludo')) : acomodarLetra(avLado, $('avFlot')), 400);
   tic();
 }
 
@@ -628,16 +658,58 @@ function ponerRotulo(nombre, titulo, fijo) {
 // ---------- saludos del directo ----------
 const ponerSaludo = crearSaludo($('capaSaludo'));
 // Con la tarjeta arriba o abajo, la letra se corre lo justo para que el saludo no la tape (se mide la tarjeta real)
-function acomodarLetra(lado) {
-  const zona = $('texto'), card = document.querySelector('#capaSaludo .saludo'), H = window.innerHeight, margen = H * 0.02;
-  let top = '', bottom = '';
+function acomodarLetra(lado, card) {
+  const zona = $('texto'), H = window.innerHeight, W = window.innerWidth, margen = H * 0.02;
+  let top = '', bottom = '', left = '', right = '';
   if (lado && card && card.offsetHeight) {
     if (lado === 'arriba') top = Math.round(card.offsetTop + card.offsetHeight + margen) + 'px';
-    else bottom = Math.round(H - card.offsetTop + margen) + 'px';
+    else if (lado === 'abajo') bottom = Math.round(H - card.offsetTop + margen) + 'px';
+    else if (lado === 'izquierda') left = Math.round(card.offsetLeft + card.offsetWidth + margen) + 'px';
+    else if (lado === 'derecha') right = Math.round(W - card.offsetLeft + margen) + 'px';
   }
-  if (zona.style.top === top && zona.style.bottom === bottom) return;
-  zona.style.top = top; zona.style.bottom = bottom;
+  if (zona.style.top === top && zona.style.bottom === bottom && zona.style.left === left && zona.style.right === right) return;
+  Object.assign(zona.style, { top, bottom, left, right });
   ajustar();
+}
+
+// ---------- 1.9.1: avisos flotantes (arriba, abajo o a un costado), encima de lo que se esté viendo ----------
+const TAM_AVISO = { chico: { t: .75, h: '50%', v: '24%' }, normal: { t: 1, h: '64%', v: '30%' }, grande: { t: 1.3, h: '78%', v: '36%' }, enorme: { t: 1.7, h: '92%', v: '44%' } };
+let avClave = '', avN = 0, avT = [];
+// devuelve el lado donde quedó el aviso (para correr la letra), o '' si no hay
+function ponerAvisoFlot() {
+  const el = $('avFlot'), f = estado.avisoFlot;
+  avT.forEach(clearTimeout); avT = [];
+  const ver = !!(f && f.items && f.items.length && (!f.hasta || f.hasta > Date.now()) && !estado.negro);
+  if (!ver) { el.classList.remove('on'); avClave = ''; avN = 0; return ''; }
+  const lugar = ['arriba', 'abajo', 'izquierda', 'derecha'].includes(estado.avisoLugar) ? estado.avisoLugar : 'abajo';
+  const entra = estado.avisoEntra && estado.avisoEntra !== 'auto' ? estado.avisoEntra : lugar;
+  const tm = TAM_AVISO[estado.avisoTam] || TAM_AVISO.normal, horiz = lugar === 'arriba' || lugar === 'abajo';
+  const tarjeta = (estado.efectos || {}).anuncio !== 'simple' || (estado.efectos || {}).estilo === 'cristal';
+  const forma = [lugar, entra, estado.avisoTam, tarjeta].join('|'), clave = forma + '|' + f.id;
+  const html = marcar => f.items.map((a, j) => `<div class="anCard${marcar && j >= avN ? ' nuevo' : ''}">` + (tarjeta ? `<div class="anIco"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></div>` : '') +
+    `<div style="min-width:0">${a.titulo ? `<div class="anTit">${escaparHTML(a.titulo)}</div>` : ''}<div class="anTxt">${escaparHTML(a.texto).replace(/\n/g, '<br>')}</div></div></div>`).join('');
+  const armar = marcar => {
+    el.className = `${lugar} e-${entra}${f.items.length > 1 ? ' varios' : ''}${el.classList.contains('on') ? ' on' : ''}`;
+    el.style.setProperty('--w', horiz ? tm.h : tm.v);
+    el.innerHTML = html(marcar && avN > 0); avN = f.items.length;
+    // si el texto es largo, la letra se achica hasta que entre en la pantalla
+    let t = tm.t; const lim = window.innerHeight * (horiz ? 0.42 : 0.88);
+    el.style.setProperty('--t', t);
+    while (el.offsetHeight > lim && t > 0.35) { t *= 0.9; el.style.setProperty('--t', t); }
+  };
+  const mismaForma = avClave.split('|').slice(0, 4).join('|') === forma && el.classList.contains('on');
+  if (clave !== avClave) {
+    if (mismaForma) armar(true);              // se sumó o quitó uno: solo cambian las tarjetas
+    else {
+      const habia = el.classList.contains('on');
+      el.classList.remove('on');
+      const poner = () => { armar(false); void el.offsetWidth; el.classList.add('on'); };
+      if (habia) avT.push(setTimeout(poner, 450)); else poner();
+    }
+    avClave = clave;
+  }
+  if (f.hasta) avT.push(setTimeout(() => { el.classList.remove('on'); avClave = ''; avN = 0; acomodarLetra('', null); }, f.hasta - Date.now()));
+  return lugar;
 }
 
 // ---------- cronómetro (cuenta regresiva) ----------

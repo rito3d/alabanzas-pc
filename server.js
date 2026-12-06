@@ -192,6 +192,7 @@ setInterval(() => {
   let quitar = false;
   if (estado.saludo && estado.saludo.hasta && Date.now() >= estado.saludo.hasta) { estado.saludo = null; quitar = true; }
   if (estado.muro && estado.muro.hasta && Date.now() >= estado.muro.hasta) { estado.muro = null; quitar = true; }
+  if (estado.avisoFlot && estado.avisoFlot.hasta && Date.now() >= estado.avisoFlot.hasta) { estado.avisoFlot = null; quitar = true; }
   if (quitar) { guardarEstado(); emitir('estado', estado); }
   const c = estado.crono;
   if (!c || !c.corre || Date.now() < c.fin) return;
@@ -573,7 +574,8 @@ const servidor = http.createServer(async (req, res) => {
       // los hermanos solo pueden armar la lista del culto; la pantalla la maneja el control
       const permitidos = rol === 'control'
         ? ['cancionId', 'seccion', 'fondo', 'negro', 'ocultarTexto', 'mostrarCantante', 'tamanoLetra', 'listaCulto',
-           'modo', 'recurso', 'medio', 'audio', 'biblia', 'brillo', 'recursosHoy', 'anuncios', 'anuncio', 'cinta', 'crono', 'animacion', 'animCoro', 'efectos', 'saludo', 'saludos', 'saludoDonde', 'saludoDur', 'saludoTam', 'saludoModo', 'muro']
+           'modo', 'recurso', 'medio', 'audio', 'biblia', 'brillo', 'recursosHoy', 'anuncios', 'anuncio', 'cinta', 'crono', 'animacion', 'animCoro', 'efectos', 'saludo', 'saludos', 'saludoDonde', 'saludoDur', 'saludoTam', 'saludoModo', 'muro',
+           'avisoLugar', 'avisoEntra', 'avisoTam', 'avisoDur', 'avisoFlot']
         : ['listaCulto'];
       if (Object.keys(cambios).some(k => !permitidos.includes(k))) return json(res, 403, { error: 'Solo el encargado de la pantalla puede hacer esto' });
       if ('listaCulto' in cambios) cambios.listaCulto = (Array.isArray(cambios.listaCulto) ? cambios.listaCulto : [])
@@ -608,6 +610,16 @@ const servidor = http.createServer(async (req, res) => {
       estado.anuncio = estado.anuncio ? Object.assign(unAviso(estado.anuncio), { mas: (Array.isArray(estado.anuncio.mas) ? estado.anuncio.mas : []).slice(0, 7).map(unAviso) }) : null;
       if (estado.modo === 'anuncio' && !estado.anuncio) estado.modo = 'cancion';
       estado.cinta = estado.cinta ? txt(estado.cinta, 500) : null;
+      // 1.9.1: cómo salen los anuncios: dónde (pantalla completa, arriba, abajo, a un costado), por dónde entran, tamaño y tiempo
+      estado.avisoLugar = ['centro', 'arriba', 'abajo', 'izquierda', 'derecha'].includes(estado.avisoLugar) ? estado.avisoLugar : 'centro';
+      estado.avisoEntra = ['auto', 'arriba', 'abajo', 'izquierda', 'derecha', 'zoom', 'fundido'].includes(estado.avisoEntra) ? estado.avisoEntra : 'auto';
+      estado.avisoTam = ['chico', 'normal', 'grande', 'enorme'].includes(estado.avisoTam) ? estado.avisoTam : 'grande';
+      estado.avisoDur = [0, 10, 20, 30, 60, 120].includes(+estado.avisoDur) ? +estado.avisoDur : 30;
+      // aviso flotante: encima de la letra, foto o video, sin quitarlos (hasta 4 juntos)
+      if ('avisoFlot' in cambios) {
+        const items = (cambios.avisoFlot && Array.isArray(cambios.avisoFlot.items) ? cambios.avisoFlot.items : []).map(unAviso).filter(a => a.titulo || a.texto).slice(0, 4);
+        estado.avisoFlot = items.length ? { id: crypto.randomUUID(), items, hasta: estado.avisoDur ? Date.now() + estado.avisoDur * 1000 : 0 } : null;
+      } else if (estado.avisoFlot && !Array.isArray(estado.avisoFlot.items)) estado.avisoFlot = null;
       // saludos del directo (Facebook): uno en pantalla + una cola de espera
       estado.saludoDonde = ['led', 'obs', 'ambos'].includes(estado.saludoDonde) ? estado.saludoDonde : 'led';
       // segundos que se queda; 0 = hasta que el encargado lo quite

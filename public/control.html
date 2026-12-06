@@ -98,6 +98,7 @@
   .seg { display: flex; background: var(--panel2); border: 1px solid var(--borde); border-radius: 8px; padding: 2px; }
   .seg button { flex: 1; border: 0; background: none; padding: 6px; font-size: 12px; }
   .seg button.activo { background: var(--sel); color: #fff; }
+  .seg.envuelve { flex-wrap: wrap; } .seg.envuelve button { flex: 1 0 30%; white-space: nowrap; }
   .nota { font-size: 12px; color: var(--tenue); line-height: 1.45; margin: 6px 2px; }
 
   /* centro: cuadrícula */
@@ -791,7 +792,7 @@ function pintarHoy(L) {
       }).join('') : '<div class="nota" style="padding:0 6px">Marca con ⭐ las fotos, videos, presentaciones, audios o versículos que vas a usar hoy.</div>'}
       <div class="sub">📢 Anuncios</div>
       ${(estado.anuncios || []).length ? estado.anuncios.map((a, i) => {
-        const vivo = avisosVivos().some(x => mismoAviso(x, a));
+        const vivo = enPantalla(a);
         return `<div class="item ${anEdit === a.id ? 'sel' : ''} ${vivo ? 'envivo' : ''}" data-k="a:${esc(a.id)}">
           <span class="num">${i + 1}</span><div class="t"><b>${esc(a.titulo || a.texto.split('\n')[0])}</b><small>${vivo ? '🔴 En pantalla' : 'Anuncio'}</small></div>
           <button class="mini" data-acc="verA" title="Mostrar solo este (otra vez para quitarlo)">📺</button><button class="mini" data-acc="sumarA" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button></div>`;
@@ -1362,7 +1363,17 @@ function pintarAnunciosLado(L) {
         <button id="anSumar" style="grid-column:span 2" title="Se junta con los avisos que ya están en pantalla">➕ Sumar a la pantalla</button>
         <button id="anGuardar" style="grid-column:span 2">💾 Guardar sin mostrar</button>
       </div>
-      <p class="nota">Cada anuncio queda guardado por separado: elige cuál sale desde la lista.<br><b>Mostrar en pantalla:</b> el anuncio ocupa toda la pantalla.<br><b>Sumar:</b> junta varios avisos en la misma pantalla (hasta 8).<br><b>Cinta:</b> el texto corre por abajo, sin quitar la alabanza, foto o video que se está viendo.</p>`;
+      <button id="anQuitarFlot" class="oculto" style="width:100%;margin-top:8px">✖ Quitar el aviso de la pantalla</button>
+      <div class="sub">Dónde sale</div>
+      <div class="seg envuelve" id="anLugar"><button data-v="centro" title="El anuncio ocupa toda la pantalla">Pantalla completa</button><button data-v="arriba" title="Aviso arriba; la letra, foto o video sigue visible">Arriba</button><button data-v="abajo" title="Aviso abajo; la letra, foto o video sigue visible">Abajo</button><button data-v="izquierda" title="Aviso al costado izquierdo">⬅ Izquierda</button><button data-v="derecha" title="Aviso al costado derecho">Derecha ➡</button></div>
+      <div class="sub">Por dónde entra</div>
+      <div class="seg envuelve" id="anEntra"><button data-v="auto" title="Entra desde su propio lado (en pantalla completa: con un rebote suave)">Desde su lado</button><button data-v="arriba">⬇ De arriba</button><button data-v="abajo">⬆ De abajo</button><button data-v="izquierda">➡ De la izquierda</button><button data-v="derecha">⬅ De la derecha</button><button data-v="zoom">🔍 Zoom</button><button data-v="fundido">✨ Aparecer</button></div>
+      <div class="sub">Tamaño</div>
+      <div class="seg envuelve" id="anTam"><button data-v="chico">Pequeño</button><button data-v="normal">Normal</button><button data-v="grande">Grande</button><button data-v="enorme">Muy grande</button></div>
+      <div id="anDurCaja"><div class="sub">Cuánto tiempo se queda</div>
+      <div class="seg envuelve" id="anDur"><button data-v="10">10 s</button><button data-v="20">20 s</button><button data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="0" title="El aviso se queda hasta que pulses Quitar">Hasta quitarlo</button></div></div>
+      <div id="anNotaLugar" class="nota" style="margin:6px 2px 0"></div>
+      <p class="nota">Cada anuncio queda guardado por separado: elige cuál sale desde la lista.<br><b>Mostrar en pantalla:</b> sale como elegiste abajo en «Dónde sale».<br><b>Sumar:</b> junta varios avisos (hasta 8 en pantalla completa, 4 arriba, abajo o al costado).<br><b>Cinta:</b> el texto corre por abajo, sin quitar la alabanza, foto o video que se está viendo.</p>`;
     $('anNuevo').onclick = () => { limpiarFormAnuncio(); $('anTxt').focus(); };
     // todo anuncio que se usa queda guardado aparte, y la caja queda libre para el siguiente
     const usar = async hacer => { const a = leerFormAnuncio(); if (!a) return; await guardarAnuncio(a); limpiarFormAnuncio(); await hacer(a); };
@@ -1370,8 +1381,27 @@ function pintarAnunciosLado(L) {
     $('anSumar').onclick = () => usar(sumarAnuncio);
     $('anCinta').onclick = () => usar(ponerCintaAnuncio);
     $('anGuardar').onclick = () => usar(() => aviso('Anuncio guardado ✔'));
+    $('anQuitarFlot').onclick = () => cambiar({ avisoFlot: null });
+    // al cambiar dónde sale, lo que ya está en pantalla se pasa al lugar nuevo
+    $('anLugar').onclick = e => {
+      const b = e.target.closest('button'); if (!b || b.dataset.v === anLugar()) return;
+      const v = b.dataset.v, vivos = avisosVivos(), c = { avisoLugar: v };
+      if (vivos.length && v === 'centro') Object.assign(c, { avisoFlot: null, modo: 'anuncio', anuncio: Object.assign({}, vivos[0], { mas: vivos.slice(1) }), negro: false, ocultarTexto: false });
+      else if (vivos.length && anLugar() === 'centro') Object.assign(c, { avisoFlot: { items: vivos.slice(0, 4) }, modo: 'cancion', anuncio: null });
+      cambiar(c);
+    };
+    $('anEntra').onclick = e => { const b = e.target.closest('button'); if (b) cambiar({ avisoEntra: b.dataset.v }); };
+    $('anTam').onclick = e => { const b = e.target.closest('button'); if (b) cambiar({ avisoTam: b.dataset.v }); };
+    $('anDur').onclick = e => { const b = e.target.closest('button'); if (b) cambiar({ avisoDur: +b.dataset.v }); };
   }
   $('anCab').textContent = anEdit ? '✏️ Editando anuncio' : '📢 Nuevo anuncio';
+  const lug = anLugar(), marcar = (id, v) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.v === String(v)));
+  marcar('anLugar', lug); marcar('anEntra', estado.avisoEntra || 'auto'); marcar('anTam', estado.avisoTam || 'grande'); marcar('anDur', estado.avisoDur ?? 30);
+  $('anDurCaja').classList.toggle('oculto', lug === 'centro');
+  $('anQuitarFlot').classList.toggle('oculto', !flotVivo());
+  $('anMostrar').textContent = lug === 'centro' ? '📺 Mostrar en pantalla' : { arriba: '⬆ Mostrar arriba', abajo: '⬇ Mostrar abajo', izquierda: '⬅ Mostrar a la izquierda', derecha: '➡ Mostrar a la derecha' }[lug];
+  $('anNotaLugar').textContent = lug === 'centro' ? 'El anuncio ocupa toda la pantalla y quita la letra, foto o video hasta que pases a otra cosa.'
+    : 'El aviso sale encima de la letra, foto o video, sin quitarlos. La letra se corre para que no la tape.';
 }
 function editarAnuncio(a) { anEdit = a.id; $('anTit').value = a.titulo; $('anTxt').value = a.texto; pintarTodo(); }
 function limpiarFormAnuncio() {
@@ -1397,21 +1427,31 @@ function leerFormAnuncio() {
   if (!a.texto && !a.titulo) { aviso('Escribe el texto del anuncio', true); return null; }
   return a;
 }
-const mostrarAnuncio = a => cambiar({ modo: 'anuncio', anuncio: { titulo: a.titulo, texto: a.texto }, negro: false, ocultarTexto: false });
-const avisosVivos = () => estado.modo === 'anuncio' && estado.anuncio ? [estado.anuncio].concat(estado.anuncio.mas || []).map(a => ({ titulo: a.titulo, texto: a.texto })) : [];
+// 1.9.1: el anuncio sale a pantalla completa ("centro") o como aviso flotante arriba, abajo o a un costado
+const anLugar = () => estado.avisoLugar || 'centro';
+const flotVivo = () => estado.avisoFlot && estado.avisoFlot.items && (!estado.avisoFlot.hasta || estado.avisoFlot.hasta > Date.now()) ? estado.avisoFlot : null;
+const mostrarAnuncio = a => anLugar() !== 'centro' ? ponerAvisos([a])
+  : cambiar({ modo: 'anuncio', anuncio: { titulo: a.titulo, texto: a.texto }, negro: false, ocultarTexto: false });
+const soloAviso = a => ({ titulo: a.titulo, texto: a.texto });
+const avisosCentro = () => estado.modo === 'anuncio' && estado.anuncio ? [estado.anuncio].concat(estado.anuncio.mas || []).map(soloAviso) : [];
+const avisosFlot = () => flotVivo() ? flotVivo().items.map(soloAviso) : [];
+// los que están en pantalla en el lugar elegido ahora
+const avisosVivos = () => anLugar() === 'centro' ? avisosCentro() : avisosFlot();
+const enPantalla = a => avisosCentro().concat(avisosFlot()).some(x => mismoAviso(x, a));
 const mismoAviso = (a, b) => a.titulo === b.titulo && a.texto === b.texto;
-const ponerAvisos = l => l.length ? cambiar({ modo: 'anuncio', anuncio: Object.assign({}, l[0], { mas: l.slice(1) }), negro: false, ocultarTexto: false }) : cambiar({ modo: 'cancion', anuncio: null });
+const ponerAvisos = l => anLugar() !== 'centro' ? cambiar({ avisoFlot: l.length ? { items: l.map(soloAviso) } : null })
+  : l.length ? cambiar({ modo: 'anuncio', anuncio: Object.assign({}, l[0], { mas: l.slice(1) }), negro: false, ocultarTexto: false }) : cambiar({ modo: 'cancion', anuncio: null });
 // suma el aviso a la pantalla; si ya estaba, lo quita
 function sumarAnuncio(a) {
-  const l = avisosVivos(), resto = l.filter(x => !mismoAviso(x, a));
-  if (resto.length === l.length) { if (l.length >= 8) return aviso('Ya hay 8 avisos en pantalla', true); resto.push({ titulo: a.titulo, texto: a.texto }); }
+  const l = avisosVivos(), resto = l.filter(x => !mismoAviso(x, a)), max = anLugar() === 'centro' ? 8 : 4;
+  if (resto.length === l.length) { if (l.length >= max) return aviso(`Ya hay ${max} avisos en pantalla`, true); resto.push({ titulo: a.titulo, texto: a.texto }); }
   ponerAvisos(resto).then(() => aviso(`${resto.length} aviso${resto.length === 1 ? '' : 's'} en pantalla 📢`));
 }
 const ponerCintaAnuncio = a => cambiar({ cinta: [a.titulo, a.texto].filter(Boolean).join(' — ').replace(/\s*\n\s*/g, ' · ') });
 function pintarAnunciosCentro() {
   const l = estado.anuncios || [];
   cab('Anuncios', l.length ? 'Un clic para editar · doble clic para mostrar en la pantalla' : '');
-  const vivo = a => avisosVivos().some(x => mismoAviso(x, a));
+  const vivo = enPantalla;
   $('rejilla').innerHTML = l.length ? l.map(a => `
     <div class="diap ${vivo(a) ? 'envivo' : ''} ${anEdit === a.id ? 'sel' : ''}" data-id="${esc(a.id)}">
       <div class="pant anun">${a.titulo ? `<span class="at">${esc(a.titulo)}</span>` : ''}<span>${esc(a.texto.slice(0, 140)).replace(/\n/g, '<br>')}</span>
@@ -1928,6 +1968,7 @@ function pintarEnVivo() {
   } else if (estado.modo === 'biblia' && estado.biblia) t = '🔴 📖 ' + refBiblia(estado.biblia) + ' · ' + abrevDe(estado.biblia.ver);
   else if (estado.modo === 'anuncio' && estado.anuncio) t = '🔴 📢 ' + (estado.anuncio.titulo || estado.anuncio.texto.split('\n')[0]);
   else { const c = cancion(estado.cancionId); if (c) t = `🔴 🎵 ${c.titulo} — pantalla ${estado.seccion + 1}`; }
+  if (flotVivo()) t += ' · 📢 aviso ' + ({ arriba: 'arriba', abajo: 'abajo', izquierda: 'a la izquierda', derecha: 'a la derecha' }[anLugar()] || 'flotante');
   if (estado.negro) t = '⬛ Pantalla negra · ' + t;
   $('enVivo').textContent = t;
   $('btnNegro').classList.toggle('activo', !!estado.negro);
