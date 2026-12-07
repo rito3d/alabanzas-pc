@@ -122,6 +122,10 @@
   .diap .acc { position: absolute; top: 5px; right: 5px; display: none; gap: 4px; }
   .diap:hover .acc { display: flex; }
   .diap .acc button { padding: 2px 6px; font-size: 12px; background: rgba(0,0,0,.7); }
+  /* 1.12.0: en la tarjeta que está en pantalla, los botones se ven siempre y 📺 queda verde: tocarlo la quita */
+  .diap.envivo .acc { display: flex; }
+  html body .diap.envivo .acc button.apagar.apagar { background: #d4f55c !important; color: #1b1f10 !important; border-color: #d4f55c !important; box-shadow: 0 0 12px rgba(212,245,92,.55) !important; }
+  .diap .pie .quitaTxt { font-weight: 500; opacity: .7; font-size: .9em; }
   .insignia { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--panel2); white-space: nowrap; }
   .insignia.siempre { background: rgba(255,176,32,.15); color: var(--acento); }
   .vers { text-align: left !important; align-items: flex-start !important; justify-content: flex-start !important; font-weight: 500 !important; font-size: 12.5px !important; }
@@ -1479,6 +1483,15 @@ function sumarAnuncio(a) {
   if (resto.length === l.length) { if (l.length >= max) return aviso(`Ya hay ${max} avisos en pantalla`, true); resto.push({ titulo: a.titulo, texto: a.texto }); }
   ponerAvisos(resto).then(() => aviso(`${resto.length} aviso${resto.length === 1 ? '' : 's'} en pantalla 📢`));
 }
+// 1.12.0: quita solo ese anuncio de la pantalla (completa o flotante); los demás se quedan
+function quitarAnuncio(a) {
+  const c = {}, cen = avisosCentro(), resto = cen.filter(x => !mismoAviso(x, a));
+  if (resto.length !== cen.length) Object.assign(c, resto.length ? { modo: 'anuncio', anuncio: Object.assign({}, resto[0], { mas: resto.slice(1) }) } : { modo: 'cancion', anuncio: null });
+  const fl = flotVivo();
+  if (fl) { const quedan = fl.items.filter(x => !mismoAviso(soloAviso(x), a)); if (quedan.length !== fl.items.length) c.avisoFlot = quedan.length ? Object.assign({}, fl, { items: quedan }) : null; }
+  if (!Object.keys(c).length) return;
+  return cambiar(c).then(() => aviso('Anuncio quitado de la pantalla'));
+}
 const ponerCintaAnuncio = a => cambiar({ cinta: [a.titulo, a.texto].filter(Boolean).join(' — ').replace(/\s*\n\s*/g, ' · ') });
 function pintarAnunciosCentro() {
   const l = estado.anuncios || [];
@@ -1487,8 +1500,8 @@ function pintarAnunciosCentro() {
   $('rejilla').innerHTML = l.length ? l.map(a => `
     <div class="diap ${vivo(a) ? 'envivo' : ''} ${anEdit === a.id ? 'sel' : ''}" data-id="${esc(a.id)}">
       <div class="pant anun">${a.titulo ? `<span class="at">${esc(a.titulo)}</span>` : ''}<span>${esc(a.texto.slice(0, 140)).replace(/\n/g, '<br>')}</span>
-        <span class="acc"><button data-acc="editar" title="Corregir este anuncio">✏️</button><button data-acc="ver" title="Mostrar en pantalla">📺</button><button data-acc="sumar" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button><button data-acc="cinta" title="Mostrar como cinta">🎞</button><button data-acc="borrar" title="Borrar">🗑</button></span></div>
-      <div class="pie"><b>${vivo(a) ? '<span class="vivoTxt">● </span>' : ''}${esc(a.titulo || a.texto.split('\n')[0])}</b></div>
+        <span class="acc"><button data-acc="editar" title="Corregir este anuncio">✏️</button>${vivo(a) ? '<button data-acc="apagar" class="apagar" title="Quitar de la pantalla">📺</button>' : '<button data-acc="ver" title="Mostrar en pantalla">📺</button>'}<button data-acc="sumar" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button><button data-acc="cinta" title="Mostrar como cinta">🎞</button><button data-acc="borrar" title="Borrar">🗑</button></span></div>
+      <div class="pie"><b>${vivo(a) ? '<span class="vivoTxt">● </span>' : ''}${esc(a.titulo || a.texto.split('\n')[0])}${vivo(a) ? ' <span class="quitaTxt">· toca 📺 para quitar</span>' : ''}</b></div>
     </div>`).join('') : '<div class="vacio">Todavía no hay anuncios guardados.<br>Escribe uno a la izquierda y pulsa 💾 Guardar sin mostrar.</div>';
   const R = $('rejilla');
   R.onclick = e => {
@@ -1497,6 +1510,7 @@ function pintarAnunciosCentro() {
     const acc = e.target.closest('button')?.dataset.acc;
     if (acc === 'editar') return editarAnuncio(a);
     if (acc === 'ver') return mostrarAnuncio(a);
+    if (acc === 'apagar') return quitarAnuncio(a);
     if (acc === 'sumar') return sumarAnuncio(a);
     if (acc === 'cinta') return ponerCintaAnuncio(a);
     if (acc === 'borrar') { if (confirm('¿Borrar este anuncio?')) { if (anEdit === a.id) anEdit = null; cambiar({ anuncios: l.filter(x => x.id !== a.id) }); } return; }
@@ -1599,14 +1613,20 @@ function pintarSaludosCentro() {
   if ($('saSig')) $('saSig').onclick = siguienteSaludo;
   const tarjeta = (x, vivo) => `<div class="diap ${vivo ? 'envivo' : ''}" data-id="${esc(x.id)}">
       <div class="pant saludoMini"><span class="av">${esc((x.n[0] || '?').toUpperCase())}</span><span style="min-width:0"><b>${esc(x.n)}${x.l ? ` <small>· desde ${esc(x.l)}</small>` : ''}</b><span>${esc(x.m)}</span></span>
-        ${vivo ? '' : '<span class="acc"><button data-acc="quitar" title="Quitar de la cola">✕</button></span>'}</div>
-      <div class="pie"><b>${vivo ? '<span class="vivoTxt">● </span>En pantalla' : esc(x.n)}</b></div></div>`;
+        <span class="acc">${vivo ? '<button data-acc="apagar" class="apagar" title="Quitar de la pantalla">📺</button>' : '<button data-acc="ver" title="Mostrar en pantalla">📺</button><button data-acc="quitar" title="Quitar de la cola">✕</button>'}</span></div>
+      <div class="pie"><b>${vivo ? '<span class="vivoTxt">● </span>En pantalla <span class="quitaTxt">· toca 📺 para quitar</span>' : esc(x.n)}</b></div></div>`;
   const fbHtml = htmlComentariosFb();
   $('rejilla').innerHTML = fbHtml + (fbHtml ? '<div class="fbTit">💬 Cola de saludos</div>' : '') + vivos.map(x => tarjeta(x, true)).join('') + (l.length ? l.map(x => tarjeta(x, false)).join('')
     : (vivos.length ? '' : '<div class="vacio" style="grid-column:1/-1">No hay saludos en la cola.<br>' + (fb && fb.conectado ? 'Pulsa 💬 o ＋ en un comentario de Facebook, o e' : 'E') + 'scribe uno a la izquierda y pulsa 💬 Mostrar ahora o ＋ A la cola.</div>'));
   $('rejilla').onclick = e => {
     if (clicComentarioFb(e)) return;
-    const d = e.target.closest('.diap'); if (!d || d.classList.contains('envivo')) return;
+    const d = e.target.closest('.diap'); if (!d) return;
+    if (d.classList.contains('envivo')) {
+      if (!e.target.closest('[data-acc="apagar"]')) return;
+      // 1.12.0: quita ese saludo de la pantalla (en el muro, solo ese; si era el último, se va el muro)
+      if (esMuro && estado.muro) { const q = estado.muro.items.filter(y => y.id !== d.dataset.id); return cambiar({ muro: q.length ? Object.assign({}, estado.muro, { items: q }) : null }).then(() => aviso('Saludo quitado de la pantalla')); }
+      return cambiar({ saludo: null }).then(() => aviso('Saludo quitado de la pantalla'));
+    }
     const x = l.find(y => y.id === d.dataset.id); if (!x) return;
     const resto = l.filter(y => y.id !== x.id);
     if (e.target.closest('[data-acc="quitar"]')) return cambiar({ saludos: resto });

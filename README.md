@@ -10,6 +10,9 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
 
+## 1.12.0: 📺 prende y apaga en Anuncios y Saludos
+- En la tarjeta que está en la LED, el 📺 se queda a la vista y en verde: tocarlo quita **solo ese** anuncio o saludo (en el muro, solo ese saludo). Los demás avisos siguen en pantalla.
+
 ## 1.11.0: 📖 Biblia en grande
 - En el panel Biblia, el botón **📖 Ver en grande** abre una ventana casi a pantalla completa: los 66 libros en cuadros por grupos de color → capítulos en botones grandes → versículos en letra grande. Tocar un versículo lo pone en la LED; a la derecha se ve la LED en vivo. Flechas = siguiente/anterior, Esc = volver un paso. También se escribe la cita (Juan 3:16) y se cambia la Biblia. Archivos: `public/biblia-grande.js/.css`.
 
