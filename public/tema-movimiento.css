@@ -1,0 +1,67 @@
+/* =============================================================
+   MMM LED — Control: movimiento al pasar el mouse (1.9.3)
+   Vale para los 3 estilos (Clásico, Vidrio azul-morado, Azul noche).
+   Botones que suben y brillan, pantallas que se levantan, filas que
+   se corren, iconos que giran y una onda de luz al hacer clic.
+   Se apaga solo si Windows tiene "reducir animaciones".
+   ============================================================= */
+:root { --brillo-mov: rgba(139,124,246,.55); --resorte: cubic-bezier(.34,1.56,.64,1); }
+html.t-vidrio:not(.claro) { --brillo-mov: rgba(255,255,255,.5); }
+html.t-noche:not(.claro) { --brillo-mov: rgba(110,130,255,.65); }
+html.claro { --brillo-mov: rgba(109,93,245,.35); }
+
+/* al abrir el programa: las columnas entran una tras otra (solo una vez) */
+@keyframes mv-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.cuerpo > .col { animation: mv-entra .5s cubic-bezier(.2,.8,.2,1) both; }
+.cuerpo > .col:nth-child(2) { animation-delay: .07s; }
+.cuerpo > .col:nth-child(3) { animation-delay: .14s; }
+.cuerpo > .col:nth-child(4) { animation-delay: .21s; }
+header.barra { animation: mv-entra .45s cubic-bezier(.2,.8,.2,1) both; }
+
+/* botones */
+button { transition: transform .28s var(--resorte), filter .2s ease, box-shadow .2s ease, background-color .2s ease !important; }
+@media (hover: hover) {
+  button:not(:disabled):not(.rueda):hover { transform: translateY(-2px) scale(1.035) !important; filter: brightness(1.12) saturate(1.08) drop-shadow(0 6px 14px var(--brillo-mov)); }
+  .rueda:hover { transform: rotate(90deg) scale(1.15) !important; filter: drop-shadow(0 0 8px var(--brillo-mov)); }
+  .item .mini:hover { transform: scale(1.18) !important; }
+  #menu button:not(.activo):hover { transform: translateX(5px) !important; filter: none; }
+  #menu button svg { transition: transform .35s var(--resorte); }
+  #menu button:hover svg { transform: scale(1.2) rotate(-10deg); }
+  #abrirLED:hover { transform: translateY(-2px) scale(1.05) !important; }
+  .chip:hover { transform: translateY(-2px) !important; filter: brightness(1.15); }
+  header.barra h1 .logo { transition: transform .6s var(--resorte); }
+  header.barra h1:hover .logo { transform: rotate(-12deg) scale(1.1); }
+
+  /* pantallas del centro: se levantan y la imagen se acerca */
+  .diap { transition: transform .35s var(--resorte), box-shadow .3s ease, border-color .2s !important; }
+  html body .diap:not(.agregar):hover { transform: translateY(-6px) scale(1.02) !important; box-shadow: 0 18px 34px rgba(0,0,0,.35), 0 0 0 1px var(--brillo-mov) !important; z-index: 2; }
+  .diap .pant > img, .diap .pant > video, .diap .pant > .txt { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .diap:hover .pant > img, .diap:hover .pant > video, .diap:hover .pant > .txt { transform: scale(1.06); }
+  .diap.agregar:hover { transform: scale(1.02) !important; border-color: var(--brillo-mov) !important; }
+
+  /* filas de las listas: se corren y el número salta */
+  .item { transition: transform .3s var(--resorte), background .2s, border-color .2s !important; }
+  .item:hover { transform: translateX(5px) !important; }
+  .item .num { transition: transform .35s var(--resorte); }
+  .item:hover .num { transform: scale(1.15) rotate(-6deg); }
+
+  /* tarjetas: un borde de luz suave */
+  .tarjeta { transition: box-shadow .35s ease, border-color .35s ease; }
+  html body .tarjeta:hover { border-color: color-mix(in srgb, var(--brillo-mov) 60%, transparent) !important; }
+}
+button:not(:disabled):not(.rueda):active { transform: scale(.95) !important; transition-duration: .08s !important; }
+
+/* campos: anillo de luz al escribir */
+input:focus, select:focus, textarea:focus { outline: none; box-shadow: 0 0 0 3px var(--brillo-mov) !important; transition: box-shadow .2s; }
+
+/* onda de luz al hacer clic (la pone tema-movimiento.js) */
+.mv-onda { position: fixed; z-index: 9999; pointer-events: none; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.75), var(--brillo-mov) 45%, transparent 70%); animation: mv-onda .55s ease-out forwards; }
+@keyframes mv-onda { from { transform: scale(1); opacity: .9; } to { transform: scale(9); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cuerpo > .col, header.barra, .mv-onda { animation: none !important; }
+  .mv-onda { display: none; }
+  button, .diap, .item, .item .num, #menu button svg, .tarjeta { transition: none !important; }
+  button:hover, .diap:hover, .item:hover, .chip:hover, .rueda:hover { transform: none !important; }
+}
