@@ -408,7 +408,7 @@ const TIPOS = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.m4v': 'video/mp4', '.mkv': 'video/x-matroska',
-  '.bmp': 'image/bmp', '.pdf': 'application/pdf',
+  '.bmp': 'image/bmp', '.pdf': 'application/pdf', '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.opus': 'audio/ogg'
 };
 const EXT_FONDO = ['.mp4', '.webm', '.mov', '.m4v', '.jpg', '.jpeg', '.png', '.gif', '.webp'];
@@ -598,6 +598,8 @@ const servidor = http.createServer(async (req, res) => {
         biblia: ['versiculo', 'simple'].includes(ef.biblia) ? ef.biblia : 'versiculo',
         anuncio: ['tarjeta', 'simple'].includes(ef.anuncio) ? ef.anuncio : 'tarjeta',
         anillo: ef.anillo !== false,
+        // 1.9.3: estilo del cronómetro en pantalla completa ('' = el de siempre)
+        cronoEstilo: ['rodillo', 'degradado', 'flip', 'esfera', 'tarjeta', 'naranja', 'neon', 'barra', 'vidrio'].includes(ef.cronoEstilo) ? ef.cronoEstilo : '',
         estilo: ef.estilo === 'cristal' ? 'cristal' : 'clasico',
         // 1.8.0: transición general entre fotos, videos, presentaciones y el resto de la LED
         transicion: TRANS.includes(ef.transicion) ? ef.transicion : 'fundido',

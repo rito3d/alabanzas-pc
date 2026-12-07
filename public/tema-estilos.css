@@ -1,0 +1,143 @@
+/* =============================================================
+   MMM LED — Control: estilos para elegir (1.9.3)
+   Se eligen arriba, con el botón 🎨. "Clásico" es el de siempre.
+   Solo cambian los colores del Control: la pantalla LED no cambia.
+   ============================================================= */
+@font-face{font-family:"Inter Display";src:url(/fuentes/InterDisplay-Light.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Inter Display";src:url(/fuentes/InterDisplay-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter Display";src:url(/fuentes/InterDisplay-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter Display";src:url(/fuentes/InterDisplay-SemiBold.woff2) format("woff2");font-weight:600 800;font-display:swap}
+
+
+/* ===================== 4 · Vidrio azul-morado ===================== */
+html.t-vidrio:not(.claro) body .orbe{display:none!important}
+html.t-vidrio:not(.claro) body header.barra::after{display:none!important}
+html.t-vidrio:not(.claro) body .cuerpo>.col:last-child>.tarjeta:first-child::after, html.t-vidrio:not(.claro) body .diap.envivo::after, html.t-vidrio:not(.claro) body header.barra h1 .logo::after, html.t-vidrio:not(.claro) body #hoyFijo::after, html.t-vidrio:not(.claro) body #menu button.activo::after{display:none!important}
+
+/* MODELO 4 — azul a morado, todo de vidrio, iconos en cuadritos de color */
+html.t-vidrio:not(.claro){background:#28348f!important}
+html.t-vidrio:not(.claro) body{background:radial-gradient(1100px 700px at 0% 0%,#3047b8 0%,transparent 60%),radial-gradient(1000px 800px at 100% 10%,#8a3fc0 0%,transparent 60%),radial-gradient(900px 600px at 30% 100%,#6a2fae 0%,transparent 60%),linear-gradient(135deg,#2c3a9c,#4a2d9e 55%,#6b2fa8)!important;background-attachment:fixed!important;font-family:"Inter Display","Segoe UI",system-ui,sans-serif!important;color:#f3f2ff!important}
+html.t-vidrio:not(.claro) body header.barra{background:transparent!important}
+html.t-vidrio:not(.claro) body header.barra h1{font-weight:700!important;letter-spacing:-.01em}
+html.t-vidrio:not(.claro) body header.barra h1 .logo{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:12px!important;box-shadow:none!important}
+/* tarjetas de vidrio */
+html.t-vidrio:not(.claro) body .tarjeta{background:rgba(255,255,255,.075)!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:22px!important;box-shadow:0 20px 45px rgba(20,10,70,.28),inset 0 1px 0 rgba(255,255,255,.12)!important;backdrop-filter:blur(18px) saturate(1.2)}
+html.t-vidrio:not(.claro) body .tit{color:#fff!important;text-transform:none!important;letter-spacing:0!important;font-size:15px!important;font-weight:600!important}
+/* menú de la izquierda sin tarjeta, como en la imagen */
+html.t-vidrio:not(.claro) body #menu{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none}
+html.t-vidrio:not(.claro) body #menu .grupo{color:rgba(255,255,255,.55)!important}
+html.t-vidrio:not(.claro) body #menu button:not(.activo){background:transparent!important;box-shadow:none!important;color:rgba(255,255,255,.82)!important}
+html.t-vidrio:not(.claro) body #menu button.activo{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 8px 20px rgba(20,10,70,.25)!important;color:#fff!important}
+html.t-vidrio:not(.claro) body #menu button .n:not(:empty){background:rgba(255,255,255,.18)!important;color:#fff!important}
+/* Culto de hoy: vidrio, con cuadritos de color en vez del número */
+html.t-vidrio:not(.claro) body #hoyFijo{background:rgba(255,255,255,.075)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 20px 45px rgba(20,10,70,.28),inset 0 1px 0 rgba(255,255,255,.12)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .sub{color:rgba(255,255,255,.6)!important;text-transform:none!important;letter-spacing:0!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:16px!important;min-height:54px!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item:hover{background:rgba(255,255,255,.11)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item .num{width:34px!important;height:34px!important;flex:none;border-radius:10px!important;display:inline-flex!important;align-items:center;justify-content:center;font-weight:700;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(10,5,40,.3)!important;animation:none!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item[data-k^="c:"] .num{background:linear-gradient(145deg,#8b7cff,#5b4fe0)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item[data-k^="r:"] .num{background:linear-gradient(145deg,#5fd08a,#2e9e5e)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item[data-k^="b:"] .num{background:linear-gradient(145deg,#f7b267,#e0873a)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item[data-k^="a:"] .num{background:linear-gradient(145deg,#5aa2ff,#2f6fe0)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item.sel{background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.4)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item.envivo{background:rgba(255,255,255,.16)!important;border-color:#7ee0a1!important;box-shadow:0 0 0 1px rgba(126,224,161,.4)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item.envivo .num{box-shadow:0 0 0 3px rgba(126,224,161,.55)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item small{color:rgba(255,255,255,.65)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item .mini[data-acc]{background:transparent!important;box-shadow:none!important;color:rgba(255,255,255,.55)!important}
+html.t-vidrio:not(.claro) body #hoyFijo .item .mini[data-acc]:hover{color:#fff!important;background:rgba(255,255,255,.12)!important}
+/* botones de vidrio con borde fino, como "Join Live" */
+html.t-vidrio:not(.claro) body button:not(.chip):not(.rueda){background:rgba(255,255,255,.1)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important;color:#fff!important;border-radius:12px!important;font-weight:600!important}
+html.t-vidrio:not(.claro) body button:not(.chip):not(.rueda):hover{background:rgba(255,255,255,.18)!important}
+html.t-vidrio:not(.claro) body button.prim:not(.chip), html.t-vidrio:not(.claro) body #accCentro button.prim, html.t-vidrio:not(.claro) body #cronoPoner{background:linear-gradient(90deg,#5b7cfa,#8b5cf6)!important;box-shadow:0 8px 20px rgba(60,40,180,.4)!important}
+html.t-vidrio:not(.claro) body #abrirLED{background:rgba(255,255,255,.16)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)!important}
+html.t-vidrio:not(.claro) body .botones button, html.t-vidrio:not(.claro) body .cronoRapido button{background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)!important}
+html.t-vidrio:not(.claro) body button.activo:not(.chip), html.t-vidrio:not(.claro) body .seg button.activo{background:rgba(255,255,255,.24)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)!important}
+html.t-vidrio:not(.claro) body .seg{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important}
+html.t-vidrio:not(.claro) body .seg button:not(.activo){background:transparent!important;box-shadow:none!important;color:rgba(255,255,255,.75)!important}
+html.t-vidrio:not(.claro) body #hoyFijo button#vaciarHoy{background:rgba(255,255,255,.1)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important}
+html.t-vidrio:not(.claro) body .chip{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important}
+html.t-vidrio:not(.claro) body .chip.activo, html.t-vidrio:not(.claro) body #cultosBarra .chip.activo{background:rgba(255,255,255,.22)!important;border-color:rgba(255,255,255,.4)!important}
+html.t-vidrio:not(.claro) body #cultosBarra{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important}
+/* centro: tarjetas de vidrio como "Recommended for you" */
+html.t-vidrio:not(.claro) body .diap{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:none!important}
+html.t-vidrio:not(.claro) body .diap .pant{background:rgba(20,15,70,.35)!important}
+html.t-vidrio:not(.claro) body .diap .pie{background:transparent!important}
+html.t-vidrio:not(.claro) body .diap .tipo{border-radius:8px!important}
+html.t-vidrio:not(.claro) body .diap.envivo{border-color:#7ee0a1!important;box-shadow:0 0 0 2px rgba(126,224,161,.45)!important}
+/* LED como "Overall Progress" */
+html.t-vidrio:not(.claro) body .cuerpo>.col:last-child>.tarjeta:first-child{border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 20px 45px rgba(20,10,70,.28)!important}
+html.t-vidrio:not(.claro) body #previa{border:1px solid rgba(255,255,255,.25)!important;border-radius:16px!important}
+html.t-vidrio:not(.claro) body #cronoNum{font-weight:600!important}
+/* barras finas como las de progreso */
+html.t-vidrio:not(.claro) body input[type=range]{accent-color:#7ee0a1}
+html.t-vidrio:not(.claro) body input, html.t-vidrio:not(.claro) body select, html.t-vidrio:not(.claro) body textarea{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;border-radius:12px!important}
+html.t-vidrio:not(.claro) body .tenue, html.t-vidrio:not(.claro) body .nota{color:rgba(255,255,255,.65)!important}
+
+
+/* ===================== 5 · Azul noche con brillo ===================== */
+html.t-noche:not(.claro) body .orbe{display:none!important}
+html.t-noche:not(.claro) body header.barra::after{display:none!important}
+html.t-noche:not(.claro) body .cuerpo>.col:last-child>.tarjeta:first-child::after, html.t-noche:not(.claro) body .diap.envivo::after, html.t-noche:not(.claro) body header.barra h1 .logo::after, html.t-noche:not(.claro) body #hoyFijo::after, html.t-noche:not(.claro) body #menu button.activo::after{display:none!important}
+
+/* MODELO 5 — azul noche con reflejos de luz, vidrio oscuro, letra fina (Inter Display) */
+html.t-noche:not(.claro){background:#060b1e!important}
+html.t-noche:not(.claro) body{background:radial-gradient(900px 520px at 8% -8%,rgba(74,134,235,.55),transparent 65%),radial-gradient(700px 500px at 100% 110%,rgba(40,70,200,.45),transparent 65%),linear-gradient(160deg,#0a1433 0%,#060b1f 45%,#081236 100%)!important;background-attachment:fixed!important;font-family:"Inter Display","Segoe UI",system-ui,sans-serif!important;color:#e9edff!important;letter-spacing:.005em}
+/* reflejos diagonales de luz detrás de todo */
+html.t-noche:not(.claro) body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:
+ linear-gradient(118deg,transparent 56%,rgba(110,140,255,.28) 59.5%,rgba(215,228,255,.8) 61%,rgba(110,140,255,.14) 62.6%,transparent 67%),
+ linear-gradient(118deg,transparent 69%,rgba(100,130,255,.12) 71.5%,rgba(180,205,255,.5) 72.6%,transparent 76%),
+ linear-gradient(118deg,transparent 16%,rgba(90,120,255,.1) 20%,rgba(170,195,255,.4) 21.3%,transparent 25%),
+ radial-gradient(500px 260px at 30% 100%,rgba(70,120,255,.35),transparent 70%)}
+html.t-noche:not(.claro) body header.barra{background:transparent!important}
+html.t-noche:not(.claro) body header.barra h1{font-weight:300!important;font-size:24px!important;letter-spacing:.01em}
+html.t-noche:not(.claro) body header.barra h1 .logo{background:linear-gradient(145deg,#7d8cff,#4d5cf0)!important;border-radius:12px!important;box-shadow:0 0 22px rgba(93,110,255,.55)!important;font-weight:700}
+/* tarjetas de vidrio oscuro con borde azul muy fino */
+html.t-noche:not(.claro) body .tarjeta{background:linear-gradient(165deg,rgba(18,28,66,.6),rgba(6,11,30,.72))!important;border:1px solid rgba(130,160,255,.17)!important;border-radius:18px!important;box-shadow:0 24px 50px rgba(0,3,20,.55),inset 0 1px 0 rgba(180,200,255,.10)!important;backdrop-filter:none!important}
+html.t-noche:not(.claro) body .tit{color:#f2f4ff!important;text-transform:none!important;letter-spacing:.01em!important;font-size:16px!important;font-weight:400!important}
+html.t-noche:not(.claro) body #titCentro{font-weight:300!important;font-size:30px!important;letter-spacing:.005em}
+html.t-noche:not(.claro) body #subCentro, html.t-noche:not(.claro) body .tenue, html.t-noche:not(.claro) body .nota{color:#8f9bc4!important}
+/* menú como la barra de iconos de la imagen */
+html.t-noche:not(.claro) body #menu{background:linear-gradient(180deg,rgba(14,24,62,.85),rgba(6,10,30,.9))!important}
+html.t-noche:not(.claro) body #menu .grupo{color:#5f6b97!important;font-weight:400!important}
+html.t-noche:not(.claro) body #menu button:not(.activo){background:transparent!important;box-shadow:none!important;color:#aeb8de!important;font-weight:400!important}
+html.t-noche:not(.claro) body #menu button.activo{background:rgba(120,145,255,.16)!important;border:1px solid rgba(150,175,255,.35)!important;box-shadow:0 0 18px rgba(93,110,255,.25)!important;color:#fff!important;font-weight:500!important}
+html.t-noche:not(.claro) body #menu button .n:not(:empty){background:#5d6cff!important;color:#fff!important}
+/* Culto de hoy */
+html.t-noche:not(.claro) body #hoyFijo{background:linear-gradient(165deg,rgba(18,28,66,.6),rgba(6,11,30,.72))!important;border:1px solid rgba(130,160,255,.17)!important;box-shadow:0 24px 50px rgba(0,3,20,.55),inset 0 1px 0 rgba(180,200,255,.1)!important}
+html.t-noche:not(.claro) body #hoyFijo .tit{color:#f2f4ff!important}
+html.t-noche:not(.claro) body #hoyFijo .sub{color:#7d89b8!important;text-transform:none!important;letter-spacing:0!important;font-weight:400!important}
+html.t-noche:not(.claro) body #hoyFijo .item{background:rgba(40,58,120,.22)!important;border:1px solid rgba(130,160,255,.13)!important;border-radius:12px!important}
+html.t-noche:not(.claro) body #hoyFijo .item:hover{background:rgba(60,85,170,.3)!important}
+html.t-noche:not(.claro) body #hoyFijo .item b{font-weight:500!important}
+html.t-noche:not(.claro) body #hoyFijo .item small{color:#8692bd!important}
+html.t-noche:not(.claro) body #hoyFijo .item .num{width:30px!important;height:30px!important;border-radius:8px!important;display:inline-flex!important;align-items:center;justify-content:center;background:linear-gradient(160deg,#2a3a78,#16214d)!important;border:1px solid rgba(150,175,255,.25);color:#cfd7ff!important;font-weight:500;animation:none!important}
+html.t-noche:not(.claro) body #hoyFijo .item.sel{background:rgba(93,110,255,.2)!important;border-color:rgba(140,160,255,.55)!important}
+html.t-noche:not(.claro) body #hoyFijo .item.envivo{background:rgba(74,222,128,.08)!important;border-color:rgba(74,222,128,.55)!important}
+html.t-noche:not(.claro) body #hoyFijo .item.envivo .num{background:#22c55e!important;border-color:#4ade80;color:#fff!important;box-shadow:0 0 12px rgba(74,222,128,.6)!important}
+html.t-noche:not(.claro) body #hoyFijo .item .mini[data-acc]{background:transparent!important;box-shadow:none!important;color:#7d89b8!important}
+html.t-noche:not(.claro) body #hoyFijo .item .mini[data-acc]:hover{color:#fff!important;background:rgba(130,160,255,.15)!important}
+/* botones: oscuros con borde fino; el principal azul brillante como "Share access" */
+html.t-noche:not(.claro) body button:not(.chip):not(.rueda){background:rgba(10,18,46,.7)!important;box-shadow:inset 0 0 0 1px rgba(130,160,255,.3)!important;color:#dfe5ff!important;border-radius:10px!important;font-weight:400!important}
+html.t-noche:not(.claro) body button:not(.chip):not(.rueda):hover{background:rgba(40,60,140,.45)!important}
+html.t-noche:not(.claro) body button.prim:not(.chip), html.t-noche:not(.claro) body #accCentro button.prim, html.t-noche:not(.claro) body #cronoPoner, html.t-noche:not(.claro) body #abrirLED{background:linear-gradient(180deg,#7c8bff,#5160f0)!important;box-shadow:0 0 0 1px rgba(170,185,255,.5) inset,0 8px 22px rgba(80,96,240,.45)!important;color:#fff!important;font-weight:500!important}
+html.t-noche:not(.claro) body .botones button, html.t-noche:not(.claro) body .cronoRapido button{background:rgba(10,18,46,.7)!important}
+html.t-noche:not(.claro) body button.activo:not(.chip), html.t-noche:not(.claro) body .seg button.activo{background:rgba(93,110,255,.28)!important;box-shadow:inset 0 0 0 1px rgba(150,170,255,.6)!important}
+html.t-noche:not(.claro) body .seg{background:rgba(4,8,24,.7)!important;border:1px solid rgba(130,160,255,.22)!important}
+html.t-noche:not(.claro) body .seg button:not(.activo){background:transparent!important;box-shadow:none!important;color:#aeb8de!important}
+html.t-noche:not(.claro) body #hoyFijo button#vaciarHoy{background:rgba(10,18,46,.7)!important;box-shadow:inset 0 0 0 1px rgba(248,113,113,.45)!important;color:#fecaca!important}
+html.t-noche:not(.claro) body .chip{background:rgba(10,18,46,.6)!important;border:1px solid rgba(130,160,255,.22)!important;color:#dfe5ff!important;font-weight:400!important}
+html.t-noche:not(.claro) body .chip.activo, html.t-noche:not(.claro) body #cultosBarra .chip.activo{background:rgba(93,110,255,.3)!important;border-color:rgba(150,170,255,.6)!important;color:#fff!important}
+html.t-noche:not(.claro) body #cultosBarra{background:rgba(6,11,30,.7)!important;border:1px solid rgba(130,160,255,.17)!important}
+/* centro */
+html.t-noche:not(.claro) body .diap{background:rgba(20,32,74,.3)!important;border:1px solid rgba(130,160,255,.14)!important;border-radius:14px!important;box-shadow:none!important}
+html.t-noche:not(.claro) body .diap .pant{background:linear-gradient(160deg,#121d48,#070c22)!important}
+html.t-noche:not(.claro) body .diap .pie{background:transparent!important}
+html.t-noche:not(.claro) body .diap .pie b{font-weight:500!important}
+html.t-noche:not(.claro) body .diap.envivo{border-color:rgba(74,222,128,.7)!important;box-shadow:0 0 0 1px rgba(74,222,128,.5),0 0 24px rgba(74,222,128,.18)!important}
+/* LED: como "Your Storage", con la barra de colores abajo */
+html.t-noche:not(.claro) body .cuerpo>.col:last-child>.tarjeta:first-child{position:relative;border:1px solid rgba(130,160,255,.22)!important;box-shadow:0 24px 50px rgba(0,3,20,.55)!important}
+html.t-noche:not(.claro) body .cuerpo>.col:last-child>.tarjeta:first-child::after{display:block!important;content:''!important;position:absolute!important;inset:auto 0 -1px 0!important;height:5px!important;padding:0!important;border-radius:0 0 18px 18px!important;-webkit-mask:none!important;mask:none!important;animation:none!important;background:linear-gradient(90deg,#f0603c,#f5b93a 30%,#53c98a 62%,#4e8cf5)!important}
+html.t-noche:not(.claro) body #previa{border:1px solid rgba(150,175,255,.3)!important;border-radius:12px!important}
+html.t-noche:not(.claro) body #cronoNum{font-weight:300!important;letter-spacing:.01em}
+html.t-noche:not(.claro) body input[type=range]{accent-color:#e8ecff}
+html.t-noche:not(.claro) body input, html.t-noche:not(.claro) body select, html.t-noche:not(.claro) body textarea{background:rgba(4,8,24,.7)!important;border:1px solid rgba(130,160,255,.22)!important;color:#fff!important;border-radius:10px!important;font-weight:400!important}

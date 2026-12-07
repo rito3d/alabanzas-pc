@@ -532,6 +532,7 @@
   #qrTipo button { flex: 1 1 0 !important; min-width: 0; white-space: normal !important; line-height: 1.25; padding: 6px 4px !important; font-size: 12px; }
 </style>
 <link rel="stylesheet" href="/tema-animado.css">
+<link rel="stylesheet" href="/tema-estilos.css">
 <script src="/tema-modo.js"></script>
 </head>
 <body>
@@ -605,7 +606,6 @@
         <div class="rango"><span>📖 Biblia</span><select id="efBiblia" style="flex:1"><option value="versiculo">Cita primero, luego el texto</option><option value="simple">Simple (como antes)</option></select></div>
         <div class="rango"><span>📢 Anuncios</span><select id="efAnuncio" style="flex:1"><option value="tarjeta">Tarjeta con rebote suave</option><option value="simple">Simple (como antes)</option></select></div>
         <div class="rango"><span>🧊 Estilo</span><select id="efEstilo" style="flex:1" title="Cómo se ven los avisos, la cinta y los comentarios del directo en la LED"><option value="clasico">Clásico (como antes)</option><option value="cristal">Cristal líquido en avisos y comentarios</option></select></div>
-        <div class="rango"><span>⏱ Cronómetro</span><select id="efAnillo" style="flex:1"><option value="1">Con anillo que se vacía</option><option value="0">Solo los números</option></select></div>
         <div class="rango"><span>🎞 Transición</span><select id="efTransicion" style="flex:1" title="Cómo cambia la LED entre fotos, videos, presentaciones y alabanzas. Cada archivo puede tener la suya (⚙)."></select></div>
         <div class="rango"><span>⏱ Duración</span><input type="range" id="efTransDur" min="300" max="2000" step="100" style="flex:1"><span id="efTransDurV" style="min-width:42px;text-align:right"></span></div>
       </details>
@@ -631,6 +631,11 @@
         <div class="chips" id="cronoHoras" style="margin:5px 0 0"></div>
       </div>
       <input id="cronoTit" placeholder="Texto sobre el reloj (ej.: El culto empieza en)" style="margin-top:8px;width:100%">
+      <div class="rango" style="margin-top:8px"><span>🎨 Estilo</span><select id="efCrono" style="flex:1" title="Cómo se ve el cronómetro en pantalla completa (en la esquina se ve siempre igual)">
+        <option value="anillo">Anillo dorado (el de siempre)</option><option value="numeros">Solo los números</option>
+        <option value="rodillo">Rodillo rojo</option><option value="degradado">Anillo azul y rosa</option><option value="flip">Tarjetas que se voltean (negro)</option>
+        <option value="esfera">Esfera con marcas y reloj</option><option value="tarjeta">Una tarjeta grande</option><option value="naranja">Tarjetas negras sobre naranja</option>
+        <option value="neon">Neón rosa</option><option value="barra">Barra luminosa</option><option value="vidrio">Vidrio azul</option></select></div>
       <div class="seg" id="cronoComo" style="margin-top:6px"><button data-c="grande">Pantalla completa</button><button data-c="esquina">En la esquina</button><button data-c="oculto">Oculto</button></div>
       <div class="tenue" style="font-size:12px;margin-top:8px">Cuando llegue a 0:00, mostrar…</div>
       <div class="fila" style="gap:6px;margin-top:5px">
@@ -1999,7 +2004,7 @@ function pintarEnVivo() {
   $('animacion').value = estado.animacion || 'desvanecer'; $('animCoro').value = estado.animCoro || '';
   const ef = estado.efectos || {};
   $('efCantante').value = ef.cantante || 'rotulo'; $('efBiblia').value = ef.biblia || 'versiculo';
-  $('efAnuncio').value = ef.anuncio || 'tarjeta'; $('efAnillo').value = ef.anillo === false ? '0' : '1';
+  $('efAnuncio').value = ef.anuncio || 'tarjeta'; $('efCrono').value = ef.cronoEstilo || (ef.anillo === false ? 'numeros' : 'anillo');
   $('efEstilo').value = ef.estilo || 'clasico';
   $('efTransicion').value = ef.transicion || 'fundido';
   if (document.activeElement !== $('efTransDur')) $('efTransDur').value = ef.transDur || 600;
@@ -2060,7 +2065,11 @@ $('efCantante').onchange = () => cambiarEfecto('cantante', $('efCantante').value
 $('efBiblia').onchange = () => cambiarEfecto('biblia', $('efBiblia').value);
 $('efAnuncio').onchange = () => cambiarEfecto('anuncio', $('efAnuncio').value);
 $('efEstilo').onchange = () => cambiarEfecto('estilo', $('efEstilo').value);
-$('efAnillo').onchange = () => cambiarEfecto('anillo', $('efAnillo').value === '1');
+// 1.9.3: estilo del cronómetro (los de siempre: anillo dorado o solo números; y 9 nuevos)
+$('efCrono').onchange = () => {
+  const v = $('efCrono').value, nuevo = !['anillo', 'numeros'].includes(v);
+  cambiar({ efectos: Object.assign({}, estado.efectos, { anillo: v !== 'numeros', cronoEstilo: nuevo ? v : '' }) });
+};
 $('efTransicion').innerHTML = opcionesTrans('fundido');
 $('efTransicion').onchange = () => cambiarEfecto('transicion', $('efTransicion').value);
 $('efTransDur').oninput = () => { $('efTransDurV').textContent = ($('efTransDur').value / 1000).toFixed(1).replace('.', ',') + ' s'; clearTimeout($('efTransDur')._t); $('efTransDur')._t = setTimeout(() => cambiarEfecto('transDur', +$('efTransDur').value), 200); };

@@ -1,0 +1,5 @@
+Letras incluidas en MMM LED (todas gratuitas, licencia SIL Open Font License 1.1):
+- Inter Display — © The Inter Project Authors (Rasmus Andersson) — https://rsms.me/inter
+- Anton — © The Anton Project Authors (Vernon Adams) — https://fonts.google.com/specimen/Anton
+- Archivo Black — © The Archivo Black Project Authors (Omnibus-Type) — https://fonts.google.com/specimen/Archivo+Black
+La licencia permite usarlas, incluirlas en programas y repartirlas: https://openfontlicense.org

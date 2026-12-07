@@ -28,3 +28,29 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', poner); else poner();
 })();
+
+// 1.9.3: estilo del Control (botón 🎨): Clásico, Vidrio azul-morado o Azul noche.
+// Se recuerda en este equipo. Solo cambia el Control, no la pantalla LED.
+(function () {
+  var H = document.documentElement;
+  var ESTILOS = { clasico: 'Clásico (el de siempre)', vidrio: 'Vidrio azul-morado', noche: 'Azul noche con brillo' };
+  function leer() { try { var e = localStorage.getItem('estiloControl'); return ESTILOS[e] ? e : 'clasico'; } catch (e) { return 'clasico'; } }
+  function aplicar(e) {
+    H.classList.remove('t-vidrio', 't-noche');
+    if (e !== 'clasico') H.classList.add('t-' + e);
+    var s = document.getElementById('selEstilo'); if (s) s.value = e;
+  }
+  aplicar(leer());
+  function poner() {
+    var cab = document.querySelector('header.barra');
+    if (!cab || document.getElementById('selEstilo')) return;
+    var s = document.createElement('select');
+    s.id = 'selEstilo'; s.title = 'Estilo del Control (no cambia la pantalla LED)'; s.setAttribute('aria-label', s.title);
+    s.style.cssText = 'width:auto;flex:none;font-size:13px;padding:6px 8px;margin-right:6px';
+    for (var k in ESTILOS) { var o = document.createElement('option'); o.value = k; o.textContent = '🎨 ' + ESTILOS[k]; s.appendChild(o); }
+    s.onchange = function () { try { localStorage.setItem('estiloControl', s.value); } catch (e) {} aplicar(s.value); };
+    cab.insertBefore(s, document.getElementById('btnTema') || document.getElementById('abrirLED') || null);
+    aplicar(leer());
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', poner); else poner();
+})();

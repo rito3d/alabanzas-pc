@@ -166,6 +166,8 @@
     color: #fff; font: 16px system-ui; padding: 10px 16px; border-radius: 10px; transition: opacity .6s;
   }
 </style>
+<link rel="stylesheet" href="/crono-estilos.css">
+<script src="/crono-estilos.js"></script>
 </head>
 <body>
   <div class="capa" id="fondos"></div>
@@ -176,7 +178,7 @@
   <div id="rotulo"><div class="rb"></div><div class="rc"><b></b><span></span></div></div>
   <div class="capa" id="recurso"><div id="recMedio"></div><div class="capa" id="recOscuro"></div><div id="trLuz"></div></div>
   <canvas class="capa" id="trHoja" style="display:none;width:100%;height:100%;pointer-events:none"></canvas>
-  <div id="crono"><div class="ct"></div><div class="anillo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle class="arco" cx="50" cy="50" r="46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="0" style="transition:stroke-dashoffset .3s linear"/></svg><div class="cn"></div></div><div class="ch"></div></div>
+  <div id="crono"><div class="ct"></div><div class="anillo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/><circle class="arco" cx="50" cy="50" r="46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="0" style="transition:stroke-dashoffset .3s linear"/></svg><div class="cn"></div></div><div class="ch"></div><div class="cx"></div></div>
   <div id="cinta"><span></span></div>
   <div class="capa" id="capaAviso" style="pointer-events:none"><div id="avFlot"></div></div>
   <div class="capa" id="capaSaludo" style="pointer-events:none"></div>
@@ -719,13 +721,20 @@ function tic() {
   const c = estado.crono, el = $('crono');
   if (!c || c.oculto) { el.className = ''; return; }
   const s = restante(c);
+  const total = c.total || 1, quedan = c.corre ? Math.max(0, (c.fin - Date.now()) / 1000) : (c.resto || 0);
+  // 1.9.3: estilos del cronómetro (solo en pantalla completa)
+  const est = (estado.efectos || {}).cronoEstilo || '';
+  if (c.como === 'grande' && window.CronoEstilos && CronoEstilos.es(est)) {
+    el.className = 'grande est' + (s === 0 ? ' fin' : '');
+    CronoEstilos.pintar(el.querySelector('.cx'), est, { s, frac: quedan / total, total, titulo: c.titulo || '', hasta: c.hasta || '' });
+    return;
+  }
   const anillo = (estado.efectos || {}).anillo !== false;
   el.className = c.como + (s === 0 ? ' fin' : '') + (anillo ? ' conAnillo' : '');
   el.querySelector('.ct').textContent = c.titulo || '';
   const cn = el.querySelector('.cn'), txt = reloj(s);
   if (cn.textContent !== txt) { cn.textContent = txt; if (s > 0) { cn.classList.remove('tic'); void cn.offsetWidth; cn.classList.add('tic'); } }
   // 1.7.4: el anillo dorado se va vaciando
-  const total = c.total || 1, quedan = c.corre ? Math.max(0, (c.fin - Date.now()) / 1000) : (c.resto || 0);
   el.querySelector('.arco').style.strokeDashoffset = (289.03 * (1 - Math.min(1, quedan / total))).toFixed(2);
   el.querySelector('.ch').textContent = c.hasta || '';
 }

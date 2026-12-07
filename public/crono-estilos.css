@@ -1,0 +1,170 @@
+/* =============================================================
+   MMM LED — Estilos del cronómetro en la LED (1.9.3)
+   Solo en "Pantalla completa". En la esquina sigue como siempre.
+   Se elige en el Control → ⏱ Cronómetro → 🎨 Estilo.
+   ============================================================= */
+@font-face { font-family: "Inter Display"; src: url(/fuentes/InterDisplay-Light.woff2) format("woff2"); font-weight: 300; }
+@font-face { font-family: "Inter Display"; src: url(/fuentes/InterDisplay-Regular.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Inter Display"; src: url(/fuentes/InterDisplay-Medium.woff2) format("woff2"); font-weight: 500; }
+@font-face { font-family: "Inter Display"; src: url(/fuentes/InterDisplay-SemiBold.woff2) format("woff2"); font-weight: 600 900; }
+@font-face { font-family: "Anton"; src: url(/fuentes/Anton-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Archivo Black"; src: url(/fuentes/ArchivoBlack-Regular.woff2) format("woff2"); }
+
+#crono .cx { display: none; }
+#crono.est > .ct, #crono.est > .anillo, #crono.est > .ch { display: none !important; }
+#crono.est { display: block; inset: 0; padding: 0; background: #000; border: 0; border-radius: 0; font-family: "Inter Display", "Segoe UI", system-ui, sans-serif; }
+#crono.est .cx { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+#crono.est.fin .pulso { animation: cxLatido 1s ease-in-out infinite; }
+@keyframes cxLatido { 50% { transform: scale(1.04); filter: brightness(1.35); } }
+.cx .vacio:empty { display: none; }
+
+/* ---------- tarjeta que se voltea (flip) ---------- */
+.fl { position: relative; perspective: 120vh; }
+.fl > div { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: inherit; backface-visibility: hidden; }
+.fl > .u, .fl > .fu { top: 0; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; transform-origin: 50% 100%; }
+.fl > .d, .fl > .fd { bottom: 0; border-radius: inherit; border-top-left-radius: 0; border-top-right-radius: 0; transform-origin: 50% 0; }
+.fl span { position: absolute; left: 0; right: 0; height: 200%; display: flex; align-items: center; justify-content: center; }
+.fl > .u span, .fl > .fu span { top: 0; }
+.fl > .d span, .fl > .fd span { bottom: 0; }
+.fl > .fu, .fl > .fd { display: none; z-index: 2; }
+.fl.go > .fu { display: block; animation: flArriba .3s ease-in forwards; }
+.fl.go > .fd { display: block; transform: rotateX(90deg); animation: flAbajo .3s ease-out .28s forwards; }
+.fl.go > .fu::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent, rgba(0,0,0,.45)); animation: flSombra .3s ease-in forwards; }
+@keyframes flArriba { to { transform: rotateX(-90deg); } }
+@keyframes flAbajo { to { transform: rotateX(0); } }
+@keyframes flSombra { from { opacity: 0; } to { opacity: 1; } }
+.fl::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: .35vh; transform: translateY(-50%); background: rgba(0,0,0,.55); z-index: 3; }
+
+/* ============ 1. Rodillo (contador rojo) ============ */
+.cx.rodillo { background: radial-gradient(120vh 80vh at 50% 40%, #ef2a1d, #c8120a 70%, #a80d07); }
+.rodillo .ttl { font-weight: 600; font-size: 5.5vh; color: #fff; margin-bottom: 4vh; letter-spacing: .02em; text-shadow: 0 .4vh 1vh rgba(0,0,0,.25); }
+.rodillo .marco { display: flex; align-items: stretch; background: #111; padding: 1.1vh; border-radius: .6vh; box-shadow: 0 3vh 6vh rgba(80,0,0,.45), inset 0 0 0 .3vh #000; }
+.rodillo .ventana { display: flex; height: 34vh; background: #f3f1ec; overflow: hidden; position: relative; }
+.rodillo .ventana::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.12) 22%, transparent 40%, transparent 60%, rgba(0,0,0,.12) 78%, rgba(0,0,0,.55)); }
+.rodillo .col { width: 19vh; position: relative; overflow: hidden; border-right: .25vh solid #cfcac0; }
+.rodillo .col:last-child { border-right: 0; }
+.rodillo .col.sep { width: 9vh; display: flex; align-items: center; justify-content: center; font-size: 20vh; font-weight: 800; color: #111; background: #e6e2da; border-right: .25vh solid #cfcac0; }
+.rodillo .tira { position: absolute; left: 0; right: 0; top: 0; transition: transform .55s cubic-bezier(.3,1.25,.5,1); }
+.rodillo .tira b { display: flex; height: 24vh; align-items: center; justify-content: center; font-size: 25vh; font-weight: 800; color: #111; line-height: 1; }
+.rodillo .boton { width: 6vh; height: 6vh; border-radius: 50%; margin-top: 6vh; background: radial-gradient(circle at 35% 30%, #555, #0a0a0a 60%); box-shadow: 0 1.5vh 2.5vh rgba(70,0,0,.5); }
+.rodillo .hasta { color: rgba(255,255,255,.85); font-size: 3.6vh; margin-top: 2.5vh; font-weight: 500; }
+
+/* ============ 2. Anillo degradado ============ */
+.cx.degradado { background: linear-gradient(135deg, #d9d6ff, #a9aeff 55%, #929cff); }
+.degradado .tarj { width: 66vh; height: 88vh; border-radius: 4vh; background: linear-gradient(170deg, #4b3399, #2b2470); box-shadow: 0 4vh 9vh rgba(55,40,150,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.degradado .sub { color: rgba(255,255,255,.85); font-size: 2.6vh; letter-spacing: .03em; min-height: 3vh; }
+.degradado .ttl { color: #fff; font-size: 4.4vh; letter-spacing: .14em; text-transform: uppercase; margin-top: 1vh; font-weight: 400; }
+.degradado .aro { position: relative; width: 54vh; height: 54vh; margin-top: 6vh; }
+.degradado .aro svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.degradado .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12vh; font-weight: 300; font-variant-numeric: tabular-nums; }
+.degradado .num i { font-style: normal; opacity: .8; margin: 0 1.2vh; font-size: .7em; transform: translateY(-.08em); }
+.degradado .hasta { color: rgba(255,255,255,.7); font-size: 2.6vh; margin-top: 4vh; }
+
+/* ============ 3. Flip negro con bisagras ============ */
+.cx.flip { background: radial-gradient(110vh 80vh at 50% 45%, #3a3a3a, #262626 70%, #1e1e1e); }
+.flip .ttl { color: #fff; font-weight: 600; font-size: 6vh; letter-spacing: .22em; text-transform: uppercase; text-align: center; margin-bottom: 7vh; max-width: 90vw; }
+.flip .caja { display: flex; gap: 6vh; padding: 5vh 6vh 4vh; background: linear-gradient(180deg, #2f2f2f, #222); border-radius: 3vh; box-shadow: 0 4vh 8vh rgba(0,0,0,.55), inset 0 .2vh 0 rgba(255,255,255,.06); }
+.flip .grupo { display: flex; flex-direction: column; align-items: center; }
+.flip .par { display: flex; gap: 1.2vh; }
+.flip .fl { width: 17vh; height: 26vh; border-radius: 1.6vh; background: #1b1b1b; box-shadow: 0 1vh 2vh rgba(0,0,0,.5), inset 0 0 0 .3vh #111; font-family: "Anton", "Bahnschrift", sans-serif; font-size: 21vh; color: #e7e7e7; }
+.flip .fl > div { background: #1f1f1f; }
+.flip .fl > .d, .flip .fl > .fd { background: #1a1a1a; }
+.flip .fl::before { content: ''; position: absolute; top: 50%; left: -1.1vh; right: -1.1vh; height: 3vh; transform: translateY(-50%); z-index: 4;
+  background: radial-gradient(circle at 0 50%, #bbb 0 .8vh, transparent .9vh) left / 1.6vh 100% no-repeat, radial-gradient(circle at 100% 50%, #bbb 0 .8vh, transparent .9vh) right / 1.6vh 100% no-repeat; }
+.flip .lbl { color: #fff; font-weight: 600; font-size: 3.4vh; letter-spacing: .12em; text-transform: uppercase; margin-top: 3vh; }
+.flip .hasta { color: rgba(255,255,255,.65); font-size: 3vh; margin-top: 6vh; letter-spacing: .12em; text-transform: uppercase; }
+
+/* ============ 4. Esfera con marcas y reloj ============ */
+#crono.est .cx.esfera { background: radial-gradient(100vh 80vh at 40% 45%, #262626, #171717 70%, #121212); flex-direction: row; gap: 8vh; }
+.esfera .izq { display: flex; flex-direction: column; align-items: center; }
+.esfera .ttl { color: #f2f2f2; font-size: 4.6vh; font-weight: 600; margin-bottom: 1vh; min-height: 5vh; }
+.esfera .ttl2 { color: #b9b9b9; font-size: 2.6vh; margin-bottom: 4vh; min-height: 3vh; }
+.esfera .dial { position: relative; width: 62vh; height: 62vh; }
+.esfera .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.esfera .centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.esfera .eti { color: #9a9a9a; font-size: 3.4vh; letter-spacing: .14em; font-weight: 500; margin-bottom: 1.5vh; }
+.esfera .num { color: #fff; font-size: 15vh; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: .02em; line-height: 1; }
+.esfera .relojT { width: 44vh; padding: 4vh 3vh 3vh; border-radius: 3vh; background: linear-gradient(180deg, #2b2b2b, #222); border: .15vh solid #3a3a3a; box-shadow: 0 3vh 6vh rgba(0,0,0,.5); display: flex; flex-direction: column; align-items: center; }
+.esfera .relojT svg { width: 34vh; height: 34vh; }
+.esfera .hora { color: #f2f2f2; font-size: 6vh; font-weight: 300; margin-top: 2.5vh; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.esfera .fecha { color: #8f8f8f; font-size: 2.8vh; margin-top: .5vh; }
+
+/* ============ 5. Tarjeta grande ============ */
+.cx.tarjeta { background: #000; }
+.tarjeta .ttl { color: #fff; font-size: 4.6vh; letter-spacing: .26em; text-transform: uppercase; font-weight: 500; margin-bottom: 6vh; text-align: center; max-width: 90vw; min-height: 5vh; }
+.tarjeta .bisel { padding: 2.4vh; border-radius: 9vh; background: linear-gradient(180deg, #1c1c1f, #050506); box-shadow: inset 0 .4vh 0 rgba(255,255,255,.08), inset 0 0 0 .3vh #000, 0 3vh 7vh rgba(255,255,255,.04); }
+.tarjeta .fl { width: 56vh; height: 56vh; border-radius: 7vh; background: #2c2c34; font-size: 34vh; font-weight: 600; color: #d8d8e4; }
+.tarjeta .fl > div { background: #2f2f37; }
+.tarjeta .fl > .d, .tarjeta .fl > .fd { background: #2a2a31; }
+.tarjeta .fl span { padding-bottom: 6vh; }
+.tarjeta .fl::before { content: ''; position: absolute; top: 50%; left: -1.6vh; right: -1.6vh; height: 7vh; transform: translateY(-50%); z-index: 4;
+  background: linear-gradient(90deg, #5a5a5a, #e9e9e9 40%, #8a8a8a) left / 1.6vh 100% no-repeat, linear-gradient(90deg, #8a8a8a, #e9e9e9 60%, #5a5a5a) right / 1.6vh 100% no-repeat; border-radius: .8vh; }
+.tarjeta .unidad { position: absolute; left: 0; right: 0; bottom: 6vh; text-align: center; color: #d8d8e4; font-size: 4.6vh; font-weight: 600; z-index: 5; }
+.tarjeta .caja { position: relative; }
+.tarjeta .hasta { color: #8d8d8d; font-size: 3.6vh; margin-top: 6vh; }
+
+/* ============ 6. Flip negro sobre naranja ============ */
+.cx.naranja { background: linear-gradient(135deg, #ffe680 0%, #ffb53d 45%, #ff7a1a 75%, #ff5a0a 100%); }
+.naranja .red { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; }
+.naranja .fila { display: flex; align-items: flex-start; gap: 2.5vh; position: relative; }
+.naranja .grupo { display: flex; flex-direction: column; align-items: center; }
+.naranja .fl { width: 30vh; height: 30vh; border-radius: 2.4vh; background: #1d1d1d; color: #fff; font-family: "Archivo Black", "Arial Black", sans-serif; font-size: 16vh; box-shadow: 2.5vh 3vh 0 rgba(150,60,0,.18), 0 1.5vh 3vh rgba(120,40,0,.35); letter-spacing: -.02em; }
+.naranja .fl > div { background: #222; }
+.naranja .fl > .d, .naranja .fl > .fd { background: #1a1a1a; }
+.naranja .fl::after { height: .5vh; background: rgba(255,255,255,.12); }
+.naranja .dos { color: #fff; font-family: "Archivo Black", sans-serif; font-size: 11vh; line-height: 30vh; text-shadow: 0 .6vh 1vh rgba(150,60,0,.25); }
+.naranja .lbl { color: rgba(80,30,0,.75); font-size: 2.6vh; letter-spacing: .12em; text-transform: uppercase; margin-top: 2.5vh; font-weight: 600; }
+.naranja .ttl { position: relative; color: #fff; font-family: "Archivo Black", sans-serif; font-size: 6vh; text-transform: uppercase; margin-top: 7vh; letter-spacing: .02em; text-shadow: 0 .6vh 1.4vh rgba(150,60,0,.3); text-align: center; max-width: 90vw; }
+.naranja .ttl:not(:empty)::before { content: '+  '; } .naranja .ttl:not(:empty)::after { content: '  +'; }
+.naranja .hasta { position: relative; color: #fff; font-size: 3vh; letter-spacing: .14em; text-transform: uppercase; margin-top: 2vh; font-weight: 600; }
+
+/* ============ 7. Neón rosa ============ */
+.cx.neon { background: radial-gradient(90vh 70vh at 50% 50%, #4a1243, #2a0828 60%, #170415); }
+.neon .aros { position: absolute; left: 50%; top: 50%; width: 140vh; height: 140vh; transform: translate(-50%,-50%); border-radius: 50%; border: .25vh solid rgba(255,120,200,.14); }
+.neon .aros::before { content: ''; position: absolute; inset: 12vh; border-radius: 50%; border: .25vh solid rgba(255,120,200,.12); }
+.neon .aros::after { content: ''; position: absolute; inset: 6vh; border-radius: 50%; border: .9vh solid transparent; border-top-color: rgba(255,140,210,.35); transform: rotate(-35deg); }
+.neon .ttl { position: relative; color: #fde3f3; font-size: 4.4vh; letter-spacing: .22em; text-transform: uppercase; margin-bottom: 6vh; font-weight: 500; text-shadow: 0 0 2vh rgba(255,120,200,.6); text-align: center; max-width: 90vw; }
+.neon .fila { position: relative; display: flex; align-items: flex-end; gap: 3vh; }
+.neon .grupo { display: flex; flex-direction: column; align-items: center; }
+.neon .lbl { color: #fbd2ea; font-size: 3vh; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2.4vh; font-weight: 600; }
+.neon .fl { width: 30vh; height: 36vh; border-radius: 2.6vh; background: #4a1444; color: #ffb3dd; font-family: "Anton", sans-serif; font-size: 25vh; box-shadow: 0 0 0 .3vh rgba(255,140,210,.25), 0 2vh 5vh rgba(0,0,0,.5);
+  text-shadow: 0 0 .5vh #fff, 0 0 2vh #ff5fb8, 0 0 5vh #ff3aa6, 0 0 9vh #ff2d9c; letter-spacing: .02em; }
+.neon .fl > div { background: linear-gradient(180deg, #5a1a53, #4a1444); }
+.neon .fl > .d, .neon .fl > .fd { background: linear-gradient(180deg, #431140, #39103a); }
+.neon .fl::after { background: rgba(20,0,20,.7); }
+.neon .dos { display: flex; flex-direction: column; gap: 3vh; padding-bottom: 12vh; }
+.neon .dos i { width: 2.2vh; height: 2.2vh; border-radius: 50%; background: #ff9fd4; box-shadow: 0 0 2vh #ff3aa6; }
+.neon .hasta { position: relative; color: #f8c8e5; font-size: 3vh; letter-spacing: .2em; text-transform: uppercase; margin-top: 6vh; }
+
+/* ============ 8. Barra luminosa ============ */
+.cx.barra { background: linear-gradient(180deg, #7b7c9e 0%, #696a8d 55%, #5b5c7e 100%); }
+.barra .piso { position: absolute; left: 0; right: 0; bottom: 0; height: 32vh; background: linear-gradient(180deg, rgba(255,255,255,.06), transparent); }
+.barra .brillo { position: absolute; left: 10%; right: 10%; bottom: 20vh; height: 3vh; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,170,110,.95), rgba(255,120,80,.45) 50%, transparent); filter: blur(1vh); }
+.barra .vid { position: relative; width: 120vh; max-width: 88vw; padding: 5vh 6vh 6vh; border-radius: 5vh; background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.14)); border: .25vh solid rgba(255,255,255,.4); box-shadow: 0 4vh 8vh rgba(30,30,70,.35), inset 0 .3vh 0 rgba(255,255,255,.4); text-align: center; margin-bottom: 8vh; }
+.barra .ttl { color: #fff; font-size: 5vh; font-weight: 500; min-height: 5vh; text-shadow: 0 0 2vh rgba(255,220,200,.5); }
+.barra .num { color: #fff; font-size: 17vh; font-weight: 300; line-height: 1.05; font-variant-numeric: tabular-nums; text-shadow: 0 0 4vh rgba(255,200,170,.6); margin: 1vh 0 3vh; }
+.barra .riel { height: 6vh; border-radius: 3vh; background: rgba(40,40,70,.45); box-shadow: inset 0 .4vh 1vh rgba(0,0,0,.35); position: relative; }
+.barra .llena { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3vh; background: linear-gradient(90deg, #fff4ec, #ffe2cf 70%, #ffd0b5); box-shadow: 0 0 2vh rgba(255,180,140,.95), 0 0 6vh rgba(255,140,100,.7); transition: width .3s linear; min-width: 6vh; }
+.barra .pie { display: flex; justify-content: space-between; color: rgba(255,255,255,.85); font-size: 2.8vh; margin-top: 2vh; padding: 0 1vh; }
+
+/* ============ 9. Vidrio azul ============ */
+.cx.vidrio { background: radial-gradient(80vh 70vh at 0% 0%, #5cc6e0 0%, transparent 70%), linear-gradient(135deg, #6a6ff0 0%, #6366f1 50%, #6f72f4 100%); }
+.vidrio .ttl { color: #fff; font-size: 7vh; font-weight: 600; margin-bottom: 7vh; text-align: center; max-width: 90vw; min-height: 7vh; }
+.vidrio .fila { display: flex; align-items: flex-start; gap: 2.5vh; }
+.vidrio .grupo { display: flex; flex-direction: column; align-items: center; }
+.vidrio .fl { width: 34vh; height: 36vh; border-radius: 3vh; background: rgba(255,255,255,.3); color: rgba(255,255,255,.78); font-size: 25vh; font-weight: 600; letter-spacing: -.02em; box-shadow: inset 0 0 0 .3vh rgba(255,255,255,.55), 0 2vh 5vh rgba(40,40,150,.3); }
+.vidrio .fl > div { background: linear-gradient(180deg, rgba(225,228,255,.95), rgba(200,205,255,.9)); color: rgba(120,125,240,.55); }
+.vidrio .fl > .d, .vidrio .fl > .fd { background: linear-gradient(180deg, rgba(170,175,252,.92), rgba(150,155,248,.92)); color: rgba(255,255,255,.85); }
+.vidrio .fl > .u span, .vidrio .fl > .fu span { color: #fff; opacity: .85; }
+.vidrio .fl::after { height: .3vh; background: rgba(255,255,255,.5); }
+.vidrio .dos { display: flex; flex-direction: column; gap: 4vh; padding-top: 12vh; }
+.vidrio .dos i { width: 2.6vh; height: 2.6vh; border-radius: 50%; background: rgba(255,255,255,.75); }
+.vidrio .lbl { color: rgba(225,228,255,.85); font-size: 3.6vh; letter-spacing: .06em; text-transform: uppercase; margin-top: 3vh; font-weight: 500; }
+.vidrio .hasta { color: rgba(255,255,255,.85); font-size: 3vh; margin-top: 5vh; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fl.go > .fu, .fl.go > .fd { animation: none !important; display: none !important; }
+  .rodillo .tira, .barra .llena { transition: none !important; }
+  #crono.est.fin .pulso { animation: none !important; }
+}
