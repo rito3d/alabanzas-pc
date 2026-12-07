@@ -10,6 +10,10 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
 
+## 1.10.0: Vidrio lima y botones con vida
+- Estilo nuevo del Control **🎨 Vidrio lima**: barra de la izquierda de vidrio con brillo verde que sigue al mouse, verde lima como color principal, letras Plus Jakarta Sans y JetBrains Mono (en `public/fuentes`). Se pone solo una vez; se puede volver a otro estilo con 🎨.
+- `botones-vivos.css/js`: ⬛ Pantalla negra se **mantiene apretada** 0,8 s (la tecla B sigue al instante), la vista previa brilla en el borde mientras hay algo en la LED, brillo en los botones principales, onda en cada clic, y 📺 Abrir LED / 💾 Guardar giran y muestran ✔.
+
 ## Saludos desde Facebook (desde 1.6.0)
 En **Saludos → 📘 Conectar Facebook** se pega un token de la app de Meta "MMM LED COMMENTS"
 (Explorador de la API Graph, permisos `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`).

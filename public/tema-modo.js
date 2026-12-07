@@ -30,13 +30,15 @@
 })();
 
 // 1.9.3: estilo del Control (botón 🎨): Clásico, Vidrio azul-morado o Azul noche.
+// 1.10.0: + Vidrio lima (barra de vidrio y verde lima). Se pone una sola vez sola; después manda lo que elija el usuario.
 // Se recuerda en este equipo. Solo cambia el Control, no la pantalla LED.
 (function () {
   var H = document.documentElement;
-  var ESTILOS = { clasico: 'Clásico (el de siempre)', vidrio: 'Vidrio azul-morado', noche: 'Azul noche con brillo' };
+  var ESTILOS = { lima: 'Vidrio lima (nuevo)', clasico: 'Clásico (el de siempre)', vidrio: 'Vidrio azul-morado', noche: 'Azul noche con brillo' };
+  try { if (!localStorage.getItem('estiloLimaPuesto')) { localStorage.setItem('estiloLimaPuesto', '1'); localStorage.setItem('estiloControl', 'lima'); } } catch (e) {}
   function leer() { try { var e = localStorage.getItem('estiloControl'); return ESTILOS[e] ? e : 'clasico'; } catch (e) { return 'clasico'; } }
   function aplicar(e) {
-    H.classList.remove('t-vidrio', 't-noche');
+    H.classList.remove('t-vidrio', 't-noche', 't-lima');
     if (e !== 'clasico') H.classList.add('t-' + e);
     var s = document.getElementById('selEstilo'); if (s) s.value = e;
   }

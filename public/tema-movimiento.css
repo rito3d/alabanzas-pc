@@ -8,6 +8,7 @@
 :root { --brillo-mov: rgba(139,124,246,.55); --resorte: cubic-bezier(.34,1.56,.64,1); }
 html.t-vidrio:not(.claro) { --brillo-mov: rgba(255,255,255,.5); }
 html.t-noche:not(.claro) { --brillo-mov: rgba(110,130,255,.65); }
+html.t-lima:not(.claro) { --brillo-mov: rgba(212,245,92,.55); }
 html.claro { --brillo-mov: rgba(109,93,245,.35); }
 
 /* al abrir el programa: las columnas entran una tras otra (solo una vez) */

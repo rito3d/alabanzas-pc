@@ -1,0 +1,57 @@
+/* =============================================================
+   MMM LED — Control: botones con vida (1.10.0)
+   1 liquid fill   · ⬛ Pantalla negra: mantener apretado para apagar la LED
+   2 glow border   · vista previa: una luz recorre el borde mientras hay algo en la LED
+   3 shine         · botones principales (Siguiente, Abrir LED…): un brillo los cruza
+   4 ripple        · todos los botones y la lista: una onda sale del clic
+   5 morph→loader  · 📺 Abrir pantalla LED y 💾 Guardar: botón → carga → ✔
+   Solo cambia el Control. La pantalla LED no cambia.
+   ============================================================= */
+:root { --bv-color: var(--acento, #f5b041); }
+html.t-lima:not(.claro) { --bv-color: #d4f55c; }
+html.t-vidrio:not(.claro) { --bv-color: #7ee0a1; }
+
+/* capa que se pone encima del botón (no toca el botón) */
+.bv-capa { position: fixed; z-index: 9999; pointer-events: none; overflow: hidden; }
+
+/* 1 · liquid fill */
+.bv-agua { position: absolute; left: -10%; right: -10%; bottom: 0; height: 0; background: color-mix(in srgb, var(--bv-color) 60%, transparent); }
+.bv-agua::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 16px;
+  background: radial-gradient(12px 8px at 12px 8px, color-mix(in srgb, var(--bv-color) 60%, transparent) 98%, transparent) 0 0 / 24px 16px repeat-x;
+  animation: bv-ola 1s linear infinite; }
+@keyframes bv-ola { to { background-position: 24px 0; } }
+.bv-aviso { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font: 700 10px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; letter-spacing: .08em; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+
+/* 2 · glow border en la vista previa */
+#previa.bv-vivo::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; padding: 3px;
+  background: conic-gradient(from var(--bv-g, 0deg), transparent 0 68%, var(--bv-color) 84%, #fff 90%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: bv-vuelta 2.6s linear infinite; }
+@property --bv-g { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes bv-vuelta { to { --bv-g: 360deg; } }
+
+/* 3 · shine */
+.bv-brillo { position: absolute; top: -10%; bottom: -10%; left: -60%; width: 45%; transform: skewX(-20deg);
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent); animation: bv-brillo .6s ease-out forwards; }
+@keyframes bv-brillo { to { left: 130%; } }
+
+/* 4 · ripple */
+.bv-onda { position: absolute; border-radius: 50%; background: color-mix(in srgb, var(--bv-color) 45%, transparent); transform: scale(0); animation: bv-onda .55s ease-out forwards; }
+@keyframes bv-onda { to { transform: scale(4); opacity: 0; } }
+
+/* 5 · morph → loader → ✔ */
+.bv-morph { transition: width .3s cubic-bezier(.2,.8,.2,1), border-radius .3s, padding .3s !important; overflow: hidden; white-space: nowrap; }
+.bv-morph.bv-carga, .bv-morph.bv-listo { color: transparent !important; border-radius: 99px !important; padding-left: 0 !important; padding-right: 0 !important; pointer-events: none; }
+.bv-gira { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2.5px solid rgba(0,0,0,.2); border-top-color: currentColor; animation: bv-g .7s linear infinite; }
+.bv-morph .bv-gira { border-top-color: #1b1f10; }
+@keyframes bv-g { to { transform: rotate(1turn); } }
+.bv-ok { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+.bv-ok path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: bv-traza .35s ease-out forwards; }
+@keyframes bv-traza { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-agua::before, #previa.bv-vivo::after, .bv-brillo, .bv-onda, .bv-gira, .bv-ok path { animation: none !important; }
+  .bv-brillo, .bv-onda { display: none; }
+  .bv-ok path { stroke-dashoffset: 0; }
+  .bv-morph { transition: none !important; }
+}
