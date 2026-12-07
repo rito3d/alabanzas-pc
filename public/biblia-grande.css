@@ -1,0 +1,61 @@
+/* MMM LED — Control: 📖 Biblia en grande (1.11.0). Se ve igual en todos los estilos; el verde sale del estilo Vidrio lima. */
+#bgVelo { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 2vh 2vw;
+  background: rgba(8,8,10,.6); backdrop-filter: blur(6px); animation: bgEntra .18s ease-out; }
+#bgVelo.oculto { display: none; }
+@keyframes bgEntra { from { opacity: 0; } }
+#bgVelo { --bg-ac: var(--bv-color, #d4f55c); --bg-linea: rgba(255,255,255,.14); --bg-tenue: rgba(244,245,240,.62); color: #f4f5f0;
+  font-family: "Plus Jakarta Sans", "Inter Display", "Segoe UI", system-ui, sans-serif; }
+#bgVelo .bg-ven { width: 100%; height: 100%; max-width: 1600px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; border-radius: 28px; overflow: hidden;
+  background: rgba(40,40,40,.88); border: 1px solid var(--bg-linea); backdrop-filter: blur(28px) saturate(1.3); box-shadow: 0 40px 100px rgba(0,0,0,.55); animation: bgCaja .22s cubic-bezier(.2,.8,.2,1); }
+@keyframes bgCaja { from { transform: scale(.97); } }
+@media (max-width: 1000px) { #bgVelo .bg-ven { grid-template-columns: minmax(0, 1fr); } #bgVelo .bg-der { display: none; } }
+#bgVelo .bg-izq { display: flex; flex-direction: column; min-height: 0; }
+#bgVelo .bg-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 20px 12px; border-bottom: 1px solid var(--bg-linea); }
+#bgVelo .bg-migas { display: flex; align-items: center; gap: 4px; flex: 1; font-size: 22px; font-weight: 800; }
+#bgVelo .bg-migas button { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 6px 8px; border-radius: 12px; font-size: 22px; font-weight: 800; color: inherit !important; }
+#bgVelo .bg-migas button:hover { background: rgba(255,255,255,.08) !important; }
+#bgVelo .bg-migas span { color: var(--bg-tenue); font-weight: 500; }
+#bgVelo #bgCita { width: min(280px, 100%); height: 48px; border-radius: 99px; border: 2px solid color-mix(in srgb, var(--bg-ac) 65%, transparent); background: rgba(255,255,255,.08); color: inherit; padding: 0 18px; font-size: 16px; }
+#bgVelo #bgVer { width: auto; height: 48px; border-radius: 99px; padding: 0 14px; font-weight: 600; }
+#bgVelo .bg-cerrar { width: 48px; height: 48px; padding: 0; border-radius: 50% !important; font-size: 20px; }
+#bgVelo .bg-cont { flex: 1; overflow-y: auto; padding: 16px 20px 26px; }
+#bgVelo .bg-testa { margin: 6px 2px 10px; font: 700 12px "JetBrains Mono", ui-monospace, Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--bg-tenue); }
+#bgVelo .bg-grupos { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 2px 12px; font-size: 13px; color: var(--bg-tenue); }
+#bgVelo .bg-grupos i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+#bgVelo .bg-libros { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 22px; }
+#bgVelo .bg-lib { position: relative; min-height: 76px; padding: 10px 12px 10px 18px !important; border-radius: 18px !important; border: 1px solid var(--bg-linea) !important;
+  background: rgba(255,255,255,.06) !important; box-shadow: none !important; color: inherit !important; text-align: left; display: flex; flex-direction: column; justify-content: space-between; animation: bgSube .32s both; }
+#bgVelo .bg-lib::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 5px; border-radius: 0 5px 5px 0; background: var(--c); }
+#bgVelo .bg-lib:hover { background: rgba(255,255,255,.13) !important; }
+#bgVelo .bg-lib b { font-size: 17px; line-height: 1.15; font-weight: 700; }
+#bgVelo .bg-lib small { font: 500 12px "JetBrains Mono", ui-monospace, Consolas, monospace; color: var(--bg-tenue); }
+#bgVelo .bg-actual { border-color: color-mix(in srgb, var(--bg-ac) 70%, transparent) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--bg-ac) 25%, transparent) !important; }
+@keyframes bgSube { from { opacity: 0; transform: translateY(8px); } }
+#bgVelo .bg-caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
+#bgVelo .bg-cap { height: 78px; border-radius: 20px !important; border: 1px solid var(--bg-linea) !important; background: rgba(255,255,255,.06) !important; box-shadow: none !important; color: inherit !important;
+  font-size: 25px; font-weight: 800; animation: bgSube .28s both; }
+#bgVelo .bg-cap:hover { background: color-mix(in srgb, var(--bg-ac) 18%, transparent) !important; border-color: color-mix(in srgb, var(--bg-ac) 60%, transparent) !important; }
+#bgVelo .bg-vers { display: grid; gap: 8px; max-width: 980px; }
+#bgVelo .bg-ver { display: grid !important; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; text-align: left; padding: 14px 16px !important; border-radius: 18px !important;
+  border: 1px solid transparent !important; background: rgba(255,255,255,.05) !important; box-shadow: none !important; color: inherit !important; font-size: 20px; line-height: 1.45; font-weight: 500; white-space: normal; }
+#bgVelo .bg-ver:hover { background: rgba(255,255,255,.1) !important; }
+#bgVelo .bg-ver em { font: 700 15px "JetBrains Mono", ui-monospace, Consolas, monospace; font-style: normal; color: var(--bg-ac); padding-top: 4px; }
+#bgVelo .bg-ver.bg-on { border-color: var(--bg-ac) !important; background: color-mix(in srgb, var(--bg-ac) 14%, transparent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--bg-ac) 18%, transparent) !important; }
+#bgVelo .bg-vacio { color: var(--bg-tenue); padding: 30px 4px; font-size: 17px; }
+#bgVelo .bg-der { border-left: 1px solid var(--bg-linea); padding: 18px; display: flex; flex-direction: column; gap: 14px; background: rgba(0,0,0,.15); }
+#bgVelo .bg-tit { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+#bgVelo .bg-punto { width: 9px; height: 9px; border-radius: 50%; background: var(--bg-ac); box-shadow: 0 0 10px var(--bg-ac); }
+#bgVelo .bg-led { aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid var(--bg-linea); }
+#bgVelo .bg-led iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+#bgVelo .bg-flechas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#bgVelo .bg-flechas button, #bgVelo #bgQuitar { min-height: 56px; font-weight: 700; font-size: 16px; }
+#bgVelo .bg-ayuda { margin-top: auto; font-size: 14px; color: var(--bg-tenue); line-height: 1.6; }
+#bgVelo .bg-ayuda kbd { font: 700 11px "JetBrains Mono", ui-monospace, Consolas, monospace; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.12); color: #f4f5f0; }
+/* botón del panel Biblia */
+#btnBibliaGrande { width: 100%; margin-top: 8px; min-height: 46px; font-weight: 700; }
+html.claro #bgVelo .bg-ven { background: rgba(250,250,248,.96); color: #1e2118; }
+html.claro #bgVelo { color: #1e2118; --bg-linea: rgba(0,0,0,.12); --bg-tenue: rgba(30,33,24,.6); --bg-ac: #6a8a00; }
+html.claro #bgVelo .bg-lib, html.claro #bgVelo .bg-cap, html.claro #bgVelo .bg-ver { background: rgba(0,0,0,.04) !important; }
+html.claro #bgVelo .bg-ayuda kbd { background: rgba(0,0,0,.08); color: #1e2118; }
+@media (prefers-reduced-motion: reduce) { #bgVelo, #bgVelo .bg-ven, #bgVelo .bg-lib, #bgVelo .bg-cap { animation: none !important; } }
+#bgVelo .bg-ver:focus:not(:focus-visible), #bgVelo .bg-lib:focus:not(:focus-visible), #bgVelo .bg-cap:focus:not(:focus-visible) { outline: none !important; }

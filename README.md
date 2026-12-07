@@ -10,6 +10,9 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
 
+## 1.11.0: 📖 Biblia en grande
+- En el panel Biblia, el botón **📖 Ver en grande** abre una ventana casi a pantalla completa: los 66 libros en cuadros por grupos de color → capítulos en botones grandes → versículos en letra grande. Tocar un versículo lo pone en la LED; a la derecha se ve la LED en vivo. Flechas = siguiente/anterior, Esc = volver un paso. También se escribe la cita (Juan 3:16) y se cambia la Biblia. Archivos: `public/biblia-grande.js/.css`.
+
 ## 1.10.0: Vidrio lima y botones con vida
 - Estilo nuevo del Control **🎨 Vidrio lima**: barra de la izquierda de vidrio con brillo verde que sigue al mouse, verde lima como color principal, letras Plus Jakarta Sans y JetBrains Mono (en `public/fuentes`). Se pone solo una vez; se puede volver a otro estilo con 🎨.
 - `botones-vivos.css/js`: ⬛ Pantalla negra se **mantiene apretada** 0,8 s (la tecla B sigue al instante), la vista previa brilla en el borde mientras hay algo en la LED, brillo en los botones principales, onda en cada clic, y 📺 Abrir LED / 💾 Guardar giran y muestran ✔.
