@@ -250,7 +250,7 @@ function abrirLED(prueba) {
     icon: path.join(ORIGEN, 'icono.png'), webPreferences: { backgroundThrottling: false }
   });
   led.setMenu(null);
-  led.loadURL(`http://localhost:${puerto}/proyector`);
+  led.loadURL(`http://localhost:${puerto}/proyector${d ? '?led=1' : ''}`);
   led.once('ready-to-show', () => { if (d) encajarLED(); led.showInactive(); });
   led.on('closed', () => { led = null; });
   if (d) {

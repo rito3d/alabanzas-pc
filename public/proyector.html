@@ -8,6 +8,8 @@
   :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); } /* curva única para todo lo que entra en la LED */
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
   body.cursor { cursor: default; }
+  /* en la pantalla LED del programa el mouse nunca se ve */
+  html.sin-cursor, html.sin-cursor * { cursor: none !important; }
   .capa { position: absolute; inset: 0; }
   .fondo { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
   .fondo.visible { opacity: 1; }
@@ -200,8 +202,11 @@ else setTimeout(() => $('pista') && ($('pista').style.opacity = 0), 6000);
 function completa() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); }
 document.addEventListener('click', () => { completa(); desbloquearAudio(); });
 document.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') completa(); });
+// ?led=1: ventana de la pantalla LED del programa → el mouse no se muestra nunca
+const enLED = new URLSearchParams(location.search).has('led');
+if (enLED) document.documentElement.classList.add('sin-cursor');
 let tCursor;
-document.addEventListener('mousemove', () => { document.body.classList.add('cursor'); clearTimeout(tCursor); tCursor = setTimeout(() => document.body.classList.remove('cursor'), 2000); });
+if (!enLED) document.addEventListener('mousemove', () => { document.body.classList.add('cursor'); clearTimeout(tCursor); tCursor = setTimeout(() => document.body.classList.remove('cursor'), 2000); });
 
 // ---------- fondo con transición suave ----------
 function ponerFondo(nombre) {
