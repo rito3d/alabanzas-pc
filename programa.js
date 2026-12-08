@@ -355,6 +355,7 @@ function abrirControl() {
   ventana.webContents.setWindowOpenHandler(({ url }) => {
     if (/\/__menu$/.test(url)) { const m = Menu.getApplicationMenu(); if (m) m.popup({ window: ventana }); return { action: 'deny' }; }
     if (/\/proyector(\?|$)/.test(url)) { abrirLED(); return { action: 'deny' }; }
+    if (/\/__navegador$/.test(url)) { shell.openExternal(`http://localhost:${puerto}/control`); return { action: 'deny' }; } // modo automático (prueba)
     if (url.startsWith(`http://localhost:${puerto}`)) return { action: 'allow' };
     shell.openExternal(url); return { action: 'deny' };
   });
