@@ -10,6 +10,9 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
 
+## 1.12.1: el mouse no se ve en la LED
+- En la pantalla LED del programa el puntero del mouse ya no aparece nunca, aunque el mouse o el lápiz pase por esa pantalla.
+
 ## 1.12.0: 📺 prende y apaga en Anuncios y Saludos
 - En la tarjeta que está en la LED, el 📺 se queda a la vista y en verde: tocarlo quita **solo ese** anuncio o saludo (en el muro, solo ese saludo). Los demás avisos siguen en pantalla.
 
