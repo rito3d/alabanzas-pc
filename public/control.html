@@ -534,6 +534,29 @@
   .ensayoAviso { background: rgba(20,16,70,.35); border-radius: 12px; padding: 8px 10px; font-size: 12.5px; color: #fff; margin-bottom: 6px; line-height: 1.4; }
   #qrTipo { display: flex !important; gap: 4px; }
   #qrTipo button { flex: 1 1 0 !important; min-width: 0; white-space: normal !important; line-height: 1.25; padding: 6px 4px !important; font-size: 12px; }
+  /* 1.13.0: partes del culto de hoy */
+  .parteCab { display: flex; align-items: center; gap: 7px; margin: 12px 2px 4px; padding: 5px 6px 5px 8px; border-radius: 8px;
+              background: color-mix(in srgb, var(--pc) 16%, transparent); color: #fff; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
+  .parteCab:first-child { margin-top: 4px; }
+  .parteCab i, .parteGrid i, .menuParte i { width: 9px; height: 9px; border-radius: 50%; background: var(--pc); flex: none; box-shadow: 0 0 8px var(--pc); }
+  .parteCab span { flex: 1; color: var(--pc); filter: brightness(1.25); }
+  .parteCab small { font-weight: 700; opacity: .7; margin-right: 4px; }
+  .parteCab .mini { width: 24px !important; height: 24px !important; min-width: 0 !important; padding: 0 !important; font-size: 10px !important; border-radius: 6px !important; }
+  .item.conParte { border-left: 3px solid var(--pc) !important; }
+  .parteGrid { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-bottom: 4px;
+               border-bottom: 2px solid color-mix(in srgb, var(--pc) 55%, transparent); color: var(--pc); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  .parteGrid:first-child { margin-top: 0; }
+  .menuParte { position: fixed; z-index: 9999; width: 220px; padding: 8px; border-radius: 12px; background: #1d1b2e; border: 1px solid rgba(255,255,255,.14);
+               box-shadow: 0 12px 32px rgba(0,0,0,.5); color: #fff; font-size: 13px; }
+  .menuParte .mpTit { font-size: 11px; font-weight: 700; opacity: .7; margin: 2px 4px 6px; }
+  .menuParte .mpFila { display: flex; gap: 4px; }
+  .menuParte .mpFila button { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 8px; border-radius: 8px; background: transparent; border: 1px solid transparent; color: inherit; cursor: pointer; font: inherit; }
+  .menuParte .mpFila button:hover { background: rgba(255,255,255,.08); }
+  .menuParte .mpFila button.act { background: rgba(99,115,255,.25); border-color: rgba(160,175,255,.5); }
+  .menuParte .mpFila .mpBorrar { flex: none; width: 30px; justify-content: center; opacity: .6; }
+  .menuParte .mpNueva { display: flex; gap: 4px; margin-top: 6px; border-top: 1px solid rgba(255,255,255,.1); padding-top: 8px; }
+  .menuParte .mpNueva input { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; font: inherit; }
+  .menuParte .mpNueva button { padding: 0 10px; border-radius: 8px; border: 0; background: #6373ff; color: #fff; font-weight: 800; cursor: pointer; }
 </style>
 <link rel="stylesheet" href="/tema-animado.css">
 <link rel="stylesheet" href="/tema-estilos.css">
@@ -781,18 +804,99 @@ function pintarLado() {
 }
 
 // ----- Hoy -----
+// 1.13.0: partes del culto (Adoración, Coros, Ofrendas, Especiales o una propia).
+// Lo que viene de la app trae Adoración/Coros; en la PC se cambia con 🏷 en cada alabanza.
+const PARTES_BASE = ['Adoración', 'Coros', 'Ofrendas', 'Especiales'];
+const PARTE_APP = { adoracion: 'Adoración', coros: 'Coros' };
+const PARTE_COLOR = { 'Adoración': '#a78bfa', 'Coros': '#38bdf8', 'Ofrendas': '#f5b942', 'Especiales': '#f472b6' };
+const PARTE_OTROS = ['#34d399', '#fb7185', '#60a5fa', '#facc15', '#c084fc', '#2dd4bf'];
+const partesNombres = () => PARTES_BASE.concat((estado.partesNombres || []).filter(x => !PARTES_BASE.includes(x)));
+function colorParte(n) {
+  if (PARTE_COLOR[n]) return PARTE_COLOR[n];
+  let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PARTE_OTROS[h % PARTE_OTROS.length];
+}
+function parteDe(id) {
+  const pc = estado.partesCulto || {};
+  if (id in pc) return pc[id] || '';
+  const inf = estado.cultoApp && estado.cultoApp.info && estado.cultoApp.info[id];
+  return (inf && PARTE_APP[inf.tipo]) || '';
+}
+// grupos seguidos de la lista: [{ parte, ids }]
+function gruposHoy(lista) {
+  const g = [];
+  lista.forEach(id => { const p = parteDe(id), u = g[g.length - 1]; if (u && u.parte === p) u.ids.push(id); else g.push({ parte: p, ids: [id] }); });
+  return g;
+}
+const hayPartes = lista => lista.some(id => parteDe(id));
+// pone una alabanza en una parte: si esa parte ya existe en la lista, se va al final de ella
+function ponerParte(id, parte) {
+  const pc = Object.assign({}, estado.partesCulto || {});
+  // las que solo tenían la parte de la app se fijan, para que no cambien al mover
+  estado.listaCulto.forEach(x => { if (!(x in pc)) pc[x] = parteDe(x); });
+  pc[id] = parte;
+  let l = estado.listaCulto.filter(x => x !== id);
+  let ult = -1; l.forEach((x, i) => { if (pc[x] === parte) ult = i; });
+  if (ult >= 0) l.splice(ult + 1, 0, id);
+  else { const i = estado.listaCulto.indexOf(id); l.splice(Math.min(i, l.length), 0, id); }
+  return cambiar({ listaCulto: l, partesCulto: pc });
+}
+function moverGrupo(gi, d) {
+  const g = gruposHoy(estado.listaCulto), j = gi + d;
+  if (j < 0 || j >= g.length) return;
+  [g[gi], g[j]] = [g[j], g[gi]];
+  return cambiar({ listaCulto: g.flatMap(x => x.ids) });
+}
+let menuParte = null;
+function cerrarMenuParte() { if (menuParte) { menuParte.remove(); menuParte = null; } }
+function abrirMenuParte(id, boton) {
+  cerrarMenuParte();
+  const actual = parteDe(id), propias = estado.partesNombres || [];
+  const m = document.createElement('div'); m.className = 'menuParte'; menuParte = m;
+  m.innerHTML = `<div class="mpTit">¿En qué parte del culto va?</div>` +
+    partesNombres().map(n => `<div class="mpFila"><button data-p="${esc(n)}" class="${n === actual ? 'act' : ''}"><i style="background:${colorParte(n)}"></i>${esc(n)}</button>${propias.includes(n) && !PARTES_BASE.includes(n) ? `<button class="mpBorrar" data-borrar="${esc(n)}" title="Quitar este nombre de la lista">✖</button>` : ''}</div>`).join('') +
+    `<div class="mpFila"><button data-p="" class="${!actual ? 'act' : ''}"><i style="background:#666"></i>Sin parte</button></div>
+     <form class="mpNueva"><input maxlength="30" placeholder="Otra: Santa Cena, Niños…"><button>＋</button></form>`;
+  document.body.appendChild(m);
+  const r = boton.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px';
+  m.style.top = (r.bottom + m.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - m.offsetHeight - 4) : r.bottom + 4) + 'px';
+  m.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.borrar != null) {
+      e.preventDefault();
+      cerrarMenuParte();
+      return cambiar({ partesNombres: propias.filter(x => x !== b.dataset.borrar) });
+    }
+    if (b.dataset.p == null) return;
+    cerrarMenuParte(); ponerParte(id, b.dataset.p);
+  };
+  m.querySelector('form').onsubmit = e => {
+    e.preventDefault();
+    const n = m.querySelector('input').value.trim().slice(0, 30); if (!n) return;
+    cerrarMenuParte();
+    const nombres = partesNombres().includes(n) ? propias : propias.concat(n);
+    API.cambiarEstado({ partesNombres: nombres }).then(e2 => { estado = e2; ponerParte(id, n); }).catch(er => aviso(er.message, true));
+  };
+  setTimeout(() => m.querySelector('input').focus({ preventScroll: true }), 0);
+}
+document.addEventListener('mousedown', e => { if (menuParte && !menuParte.contains(e.target) && !e.target.closest('[data-acc="parteC"]')) cerrarMenuParte(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenuParte(); });
 function pintarHoy(L) {
   const app = estado.cultoApp;
   const cs = estado.listaCulto.map(cancion).filter(Boolean);
+  const grupos = gruposHoy(cs.map(c => c.id)), partes = hayPartes(cs.map(c => c.id));
   L.innerHTML = `<div class="tit"><span>⭐ Culto de hoy</span><button class="chico" id="vaciarHoy" title="Quitar todo de Hoy">Vaciar</button></div>
     <div class="scroll">
       <div class="sub" style="margin-top:2px">🎵 Alabanzas ${app ? `<span style="text-transform:none;font-weight:400">· 📱 ${esc(app.nombre)}</span>` : ''}</div>
       ${cs.length ? cs.map((c, i) => {
         const inf = (app && app.info && app.info[c.id]) || c;
-        return `<div class="item ${selHoy === 'c:' + c.id ? 'sel' : ''} ${estado.modo !== 'recurso' && estado.modo !== 'biblia' && c.id === estado.cancionId ? 'envivo' : ''}" data-k="c:${c.id}">
+        const p = parteDe(c.id), gi = grupos.findIndex(g => g.ids[0] === c.id);
+        const cabeza = partes && gi >= 0 ? `<div class="parteCab" data-g="${gi}" style="--pc:${p ? colorParte(p) : '#777'}"><i></i><span>${esc(p || 'Sin parte')}</span><small>${grupos[gi].ids.length}</small>${grupos.length > 1 ? `<button class="mini" data-acc="subirG" title="Subir toda esta parte">▲</button><button class="mini" data-acc="bajarG" title="Bajar toda esta parte">▼</button>` : ''}</div>` : '';
+        return cabeza + `<div class="item ${partes ? 'conParte' : ''} ${selHoy === 'c:' + c.id ? 'sel' : ''} ${estado.modo !== 'recurso' && estado.modo !== 'biblia' && c.id === estado.cancionId ? 'envivo' : ''}" data-k="c:${c.id}" style="${partes ? '--pc:' + (p ? colorParte(p) : '#777') : ''}">
           <span class="num">${i + 1}</span>
           <div class="t"><b>${esc(c.titulo)}</b><small>${[inf.cantante || c.cantante ? '🎤 ' + esc(inf.cantante || c.cantante) : '', inf.tono || c.tono ? esc(inf.tono || c.tono) : ''].filter(Boolean).join(' · ')}</small></div>
-          <button class="mini" data-acc="subirC">▲</button><button class="mini" data-acc="bajarC">▼</button><button class="mini" data-acc="quitarC">✖</button></div>`;
+          <button class="mini" data-acc="parteC" title="Parte del culto: Adoración, Coros, Ofrendas, Especiales…">🏷</button><button class="mini" data-acc="subirC">▲</button><button class="mini" data-acc="bajarC">▼</button><button class="mini" data-acc="quitarC">✖</button></div>`;
       }).join('') : '<div class="nota" style="padding:0 6px">Agrégalas desde 🎵 Alabanzas con ＋. Si el culto se armó en la app de los celulares, aparecen solas.</div>'}
       <div class="sub">🖼️ Recursos y Biblia</div>
       ${estado.recursosHoy.length ? estado.recursosHoy.map((x, i) => {
@@ -812,8 +916,10 @@ function pintarHoy(L) {
           <button class="mini" data-acc="verA" title="Mostrar solo este (otra vez para quitarlo)">📺</button><button class="mini" data-acc="sumarA" title="Sumar a la pantalla (o quitarlo si ya está)">➕</button></div>`;
       }).join('') : '<div class="nota" style="padding:0 6px">Los que guardes en 📢 Anuncios aparecen aquí.</div>'}
     </div>`;
-  $('vaciarHoy').onclick = () => confirm('¿Vaciar el culto de hoy? No se borra nada: solo se quita de esta lista.') && cambiar({ listaCulto: [], recursosHoy: [] });
+  $('vaciarHoy').onclick = () => confirm('¿Vaciar el culto de hoy? No se borra nada: solo se quita de esta lista.') && cambiar({ listaCulto: [], recursosHoy: [], partesCulto: {} });
   L.querySelector('.scroll').onclick = e => {
+    const cg = e.target.closest('.parteCab');
+    if (cg) { const acc = e.target.closest('button')?.dataset.acc; if (acc) moverGrupo(+cg.dataset.g, acc === 'subirG' ? -1 : 1); return; }
     const it = e.target.closest('.item'); if (!it) return;
     const k = it.dataset.k, acc = e.target.closest('button')?.dataset.acc;
     if (k.startsWith('a:')) {
@@ -825,6 +931,15 @@ function pintarHoy(L) {
     }
     if (acc && acc.endsWith('C')) {
       const id = k.slice(2), l = estado.listaCulto.slice(), i = l.indexOf(id);
+      if (acc === 'parteC') return abrirMenuParte(id, e.target.closest('button'));
+      // con partes: en el borde de una parte, ▲/▼ la pasa a la parte de al lado (sin salto)
+      const vec = acc === 'subirC' ? l[i - 1] : acc === 'bajarC' ? l[i + 1] : null;
+      if (vec && hayPartes(l) && parteDe(vec) !== parteDe(id)) {
+        const pc = Object.assign({}, estado.partesCulto || {});
+        l.forEach(x => { if (!(x in pc)) pc[x] = parteDe(x); });
+        pc[id] = parteDe(vec);
+        return cambiar({ partesCulto: pc });
+      }
       if (acc === 'quitarC') l.splice(i, 1);
       if (acc === 'subirC' && i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]];
       if (acc === 'bajarC' && i < l.length - 1) [l[i + 1], l[i]] = [l[i], l[i + 1]];
@@ -1127,7 +1242,17 @@ function pintarHoyCentro() {
   const l = itemsHoy();
   cab('Culto de hoy' + (cn ? ' · ' + cn : ''), l.length ? 'Un clic para elegir · doble clic para mostrar en la pantalla · ⚙ ajustes' : '');
   const R = $('rejilla');
+  const partes = hayPartes(estado.listaCulto); let antP = null;
   R.innerHTML = l.map(x => {
+    let cabeza = '';
+    if (partes) {
+      const pp = x.tipo === 'cancion' ? parteDe(x.c.id) : '\u0001';
+      if (pp !== antP) cabeza = `<div class="parteGrid" style="--pc:${pp === '\u0001' ? '#8b93a7' : pp ? colorParte(pp) : '#777'}"><i></i>${esc(pp === '\u0001' ? 'Recursos y Biblia' : pp || 'Sin parte')}</div>`;
+      antP = pp;
+    }
+    return cabeza + tarjetaHoy(x);
+  }).join('') + `<div class="diap agregar" id="agregarHoy"><div>＋<br>Agregar fotos, videos, PPT o audios<br><small>(o arrástralos aquí)</small></div></div>`;
+  function tarjetaHoy(x) {
     let pant, nom, pie, vivo, rueda = '';
     if (x.tipo === 'cancion') {
       const d = diapositivas(x.c)[0];
@@ -1149,7 +1274,7 @@ function pintarHoyCentro() {
       ${pant.replace('</div>', `<span class="tipo ${x.tipo}">${TIPO_TXT[x.tipo]}${n}</span>${rueda}</div>`)}
       <div class="pie"><b>${vivo ? '<span class="vivoTxt">● </span>' : ''}${esc(nom)}</b><span class="insignia ${x.r && x.r.permanente ? 'siempre' : ''}">${pie}</span></div>
     </div>`;
-  }).join('') + `<div class="diap agregar" id="agregarHoy"><div>＋<br>Agregar fotos, videos, PPT o audios<br><small>(o arrástralos aquí)</small></div></div>`;
+  }
   // primer versículo de cada cita
   R.querySelectorAll('[data-verso]').forEach(el => {
     const x = estado.recursosHoy[+el.dataset.verso];

@@ -339,10 +339,12 @@ function revisarCulto(vaciarSiNada) {
   const c = cultoDeApp();
   const ids = c ? c.turnos.map(t => t.cancionId).filter(existe).filter((id, i, a) => a.indexOf(id) === i) : [];
   const info = {};
-  if (c) for (const t of c.turnos) if (!info[t.cancionId]) info[t.cancionId] = { cantante: t.cantante || '', tono: t.tono || '' };
+  if (c) for (const t of c.turnos) if (!info[t.cancionId]) info[t.cancionId] = { cantante: t.cantante || '', tono: t.tono || '', tipo: t.tipo || '' };
   const firma = c ? JSON.stringify([c.nombre, c.fecha, ids, info]) : '';
   if (firma === (estado.cultoAppFirma || '')) return;
   estado.cultoAppFirma = firma;
+  // 1.13.0: las partes puestas a mano (Ofrendas, Especiales…) valen para un día: con un culto de otra fecha empiezan de cero
+  if (c && (!estado.cultoApp || estado.cultoApp.fecha !== c.fecha)) estado.partesCulto = {};
   estado.cultoApp = c ? { nombre: c.nombre, fecha: c.fecha, info } : null;
   if (c) estado.listaCulto = ids; else if (vaciarSiNada) estado.listaCulto = [];
   guardarEstado(); emitir('estado', estado);
@@ -575,7 +577,7 @@ const servidor = http.createServer(async (req, res) => {
       const permitidos = rol === 'control'
         ? ['cancionId', 'seccion', 'fondo', 'negro', 'ocultarTexto', 'mostrarCantante', 'tamanoLetra', 'listaCulto',
            'modo', 'recurso', 'medio', 'audio', 'biblia', 'brillo', 'recursosHoy', 'anuncios', 'anuncio', 'cinta', 'crono', 'animacion', 'animCoro', 'efectos', 'saludo', 'saludos', 'saludoDonde', 'saludoDur', 'saludoTam', 'saludoModo', 'muro',
-           'avisoLugar', 'avisoEntra', 'avisoTam', 'avisoDur', 'avisoFlot']
+           'avisoLugar', 'avisoEntra', 'avisoTam', 'avisoDur', 'avisoFlot', 'partesCulto', 'partesNombres']
         : ['listaCulto'];
       if (Object.keys(cambios).some(k => !permitidos.includes(k))) return json(res, 403, { error: 'Solo el encargado de la pantalla puede hacer esto' });
       if ('listaCulto' in cambios) cambios.listaCulto = (Array.isArray(cambios.listaCulto) ? cambios.listaCulto : [])
@@ -583,6 +585,12 @@ const servidor = http.createServer(async (req, res) => {
       const antes = { culto: JSON.stringify(estado.listaCulto), id: estado.cancionId, sec: estado.seccion };
       for (const k of permitidos) if (k in cambios) estado[k] = cambios[k];
       if (!Array.isArray(estado.listaCulto)) estado.listaCulto = [];
+      // 1.13.0: partes del culto de hoy (Adoración, Coros, Ofrendas, Especiales o una propia) por alabanza
+      { const pc = estado.partesCulto && typeof estado.partesCulto === 'object' ? estado.partesCulto : {}, limpio = {};
+        for (const id of estado.listaCulto) if (id in pc) limpio[id] = String(pc[id] == null ? '' : pc[id]).trim().slice(0, 30);
+        estado.partesCulto = limpio;
+        estado.partesNombres = (Array.isArray(estado.partesNombres) ? estado.partesNombres : [])
+          .map(x => String(x || '').trim().slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20); }
       estado.seccion = Math.max(0, parseInt(estado.seccion) || 0);
       estado.tamanoLetra = Math.min(200, Math.max(40, parseInt(estado.tamanoLetra) || 100));
       if (!['cancion', 'recurso', 'biblia', 'anuncio'].includes(estado.modo)) estado.modo = 'cancion';

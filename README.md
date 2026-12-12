@@ -10,6 +10,11 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
 
+## 1.13.0: partes del culto de hoy
+- La lista **Culto de hoy** ahora se separa por partes con su color: **Adoración**, **Coros**, **Ofrendas**, **Especiales** o una propia (Santa Cena, Niños…). Lo que viene de la app ya llega con Adoración/Coros.
+- Botón **🏷** en cada alabanza para elegir la parte (o escribir una nueva). En el borde de una parte, ▲/▼ la pasa a la parte de al lado. Cada parte tiene ▲/▼ para moverla entera.
+- La cuadrícula del centro (Hoy) también se ve separada por partes. Las partes valen para ese día y se guardan solo en la PC (estado.partesCulto / partesNombres); "Vaciar" las quita.
+
 ## 1.12.1: el mouse no se ve en la LED
 - En la pantalla LED del programa el puntero del mouse ya no aparece nunca, aunque el mouse o el lápiz pase por esa pantalla.
 
