@@ -729,6 +729,12 @@
 
 <script src="/comun.js"></script>
 <script>
+// 1.13.2: en Windows, después de una pregunta (¿Seguro…? Aceptar/Cancelar) el programa dejaba de recibir
+// el teclado y no se podía escribir (error conocido de Electron). Después de cada pregunta se le devuelve el teclado.
+if (/Electron/.test(navigator.userAgent)) ['confirm', 'alert', 'prompt'].forEach(k => {
+  const original = window[k].bind(window);
+  window[k] = (...a) => { const r = original(...a); setTimeout(() => window.open('/__reenfocar', '_blank'), 0); return r; };
+});
 const $ = id => document.getElementById(id);
 const esc = escaparHTML;
 let canciones = [], estado = { listaCulto: [], recursosHoy: [] }, fondos = [], recursos = [], cultos = [], biblias = [];

@@ -362,6 +362,7 @@ function abrirControl() {
     if (/\/__menu$/.test(url)) { const m = Menu.getApplicationMenu(); if (m) m.popup({ window: ventana }); return { action: 'deny' }; }
     if (/\/proyector(\?|$)/.test(url)) { abrirLED(); return { action: 'deny' }; }
     if (/\/__apagar-led$/.test(url)) { cerrarLED(); return { action: 'deny' }; }
+    if (/\/__reenfocar$/.test(url)) { const el = ventana; setTimeout(() => { if (el && !el.isDestroyed()) { el.blur(); el.focus(); el.webContents.focus(); } }, 50); return { action: 'deny' }; }
     if (url.startsWith(`http://localhost:${puerto}`)) return { action: 'allow' };
     shell.openExternal(url); return { action: 'deny' };
   });
