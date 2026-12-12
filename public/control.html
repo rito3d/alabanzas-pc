@@ -334,6 +334,7 @@
   button.activo, .seg button.activo { background: rgba(99,115,255,.34); border-color: #8794ff; color: #fff; }
   button.peligro { color: #ffb0b0; border-color: rgba(255,93,93,.4); background: rgba(255,93,93,.08); }
   #abrirLED { padding: 10px 16px; }
+  #abrirLED.ledOn { background: #3a1f24 !important; color: #ffb4b4 !important; box-shadow: inset 0 0 0 1px #e05a5a !important; animation: none !important; }
   input, select, textarea { background: rgba(8,12,44,.55); border-color: rgba(160,175,255,.2); color: var(--texto); }
   input::placeholder, textarea::placeholder { color: var(--tenue); }
   select option { background: #141a3d; }
@@ -810,7 +811,8 @@ const PARTES_BASE = ['Adoración', 'Coros', 'Ofrendas', 'Especiales'];
 const PARTE_APP = { adoracion: 'Adoración', coros: 'Coros' };
 const PARTE_COLOR = { 'Adoración': '#a78bfa', 'Coros': '#38bdf8', 'Ofrendas': '#f5b942', 'Especiales': '#f472b6' };
 const PARTE_OTROS = ['#34d399', '#fb7185', '#60a5fa', '#facc15', '#c084fc', '#2dd4bf'];
-const partesNombres = () => PARTES_BASE.concat((estado.partesNombres || []).filter(x => !PARTES_BASE.includes(x)));
+const partesNombres = () => PARTES_BASE.filter(x => !(estado.partesOcultas || []).includes(x))
+  .concat((estado.partesNombres || []).filter(x => !PARTES_BASE.includes(x)));
 function colorParte(n) {
   if (PARTE_COLOR[n]) return PARTE_COLOR[n];
   let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -854,7 +856,7 @@ function abrirMenuParte(id, boton) {
   const actual = parteDe(id), propias = estado.partesNombres || [];
   const m = document.createElement('div'); m.className = 'menuParte'; menuParte = m;
   m.innerHTML = `<div class="mpTit">¿En qué parte del culto va?</div>` +
-    partesNombres().map(n => `<div class="mpFila"><button data-p="${esc(n)}" class="${n === actual ? 'act' : ''}"><i style="background:${colorParte(n)}"></i>${esc(n)}</button>${propias.includes(n) && !PARTES_BASE.includes(n) ? `<button class="mpBorrar" data-borrar="${esc(n)}" title="Quitar este nombre de la lista">✖</button>` : ''}</div>`).join('') +
+    partesNombres().map(n => `<div class="mpFila"><button data-p="${esc(n)}" class="${n === actual ? 'act' : ''}"><i style="background:${colorParte(n)}"></i>${esc(n)}</button><button class="mpBorrar" data-borrar="${esc(n)}" title="Quitar este nombre de la lista">✖</button></div>`).join('') +
     `<div class="mpFila"><button data-p="" class="${!actual ? 'act' : ''}"><i style="background:#666"></i>Sin parte</button></div>
      <form class="mpNueva"><input maxlength="30" placeholder="Otra: Santa Cena, Niños…"><button>＋</button></form>`;
   document.body.appendChild(m);
@@ -866,7 +868,10 @@ function abrirMenuParte(id, boton) {
     if (b.dataset.borrar != null) {
       e.preventDefault();
       cerrarMenuParte();
-      return cambiar({ partesNombres: propias.filter(x => x !== b.dataset.borrar) });
+      const n = b.dataset.borrar, ocultas = estado.partesOcultas || [];
+      return PARTES_BASE.includes(n)
+        ? cambiar({ partesOcultas: ocultas.filter(x => x !== n).concat(n) })
+        : cambiar({ partesNombres: propias.filter(x => x !== n) });
     }
     if (b.dataset.p == null) return;
     cerrarMenuParte(); ponerParte(id, b.dataset.p);
@@ -875,8 +880,10 @@ function abrirMenuParte(id, boton) {
     e.preventDefault();
     const n = m.querySelector('input').value.trim().slice(0, 30); if (!n) return;
     cerrarMenuParte();
-    const nombres = partesNombres().includes(n) ? propias : propias.concat(n);
-    API.cambiarEstado({ partesNombres: nombres }).then(e2 => { estado = e2; ponerParte(id, n); }).catch(er => aviso(er.message, true));
+    // si es una fija que se había quitado (ej. Coros), vuelve a la lista
+    const ocultas = (estado.partesOcultas || []).filter(x => x !== n);
+    const nombres = partesNombres().includes(n) || PARTES_BASE.includes(n) ? propias : propias.concat(n);
+    API.cambiarEstado({ partesNombres: nombres, partesOcultas: ocultas }).then(e2 => { estado = e2; ponerParte(id, n); }).catch(er => aviso(er.message, true));
   };
   setTimeout(() => m.querySelector('input').focus({ preventScroll: true }), 0);
 }
@@ -2232,7 +2239,17 @@ $('animCoro').onchange = () => cambiar({ animCoro: $('animCoro').value });
 $('tamano').oninput =() => { $('tamanoV').textContent = $('tamano').value + '%'; };
 $('tamano').onchange = () => cambiar({ tamanoLetra: +$('tamano').value });
 $('brillo').oninput = () => { $('brilloV').textContent = $('brillo').value + '%'; clearTimeout($('brillo')._t); $('brillo')._t = setTimeout(() => cambiar({ brillo: +$('brillo').value }), 120); };
-$('abrirLED').onclick =() => window.open('/proyector', 'pantallaLED', 'width=1280,height=720');
+// 1.13.1: en el programa de la PC el botón prende y apaga la LED (en el navegador solo la abre)
+let ledPrendida = false;
+window.estadoLED = on => {
+  ledPrendida = !!on;
+  $('abrirLED').textContent = on ? '⏻ Apagar pantalla LED' : '📺 Prender pantalla LED';
+  $('abrirLED').classList.toggle('ledOn', ledPrendida);
+};
+$('abrirLED').onclick = () => {
+  if (ledPrendida) { if (confirm('¿Apagar la pantalla LED?\n(Se cierra la proyección; la vuelves a prender con el mismo botón)')) window.open('/__apagar-led', '_blank'); return; }
+  window.open('/proyector', 'pantallaLED', 'width=1280,height=720');
+};
 
 function pintarAudio() {
   const a = estado.audio, r = a && recurso(a.id), T = $('tarjAudio');

@@ -251,8 +251,8 @@ function abrirLED(prueba) {
   });
   led.setMenu(null);
   led.loadURL(`http://localhost:${puerto}/proyector${d ? '?led=1' : ''}`);
-  led.once('ready-to-show', () => { if (d) encajarLED(); led.showInactive(); });
-  led.on('closed', () => { led = null; });
+  led.once('ready-to-show', () => { if (d) encajarLED(); led.showInactive(); avisarLED(); });
+  led.on('closed', () => { led = null; avisarLED(); });
   if (d) {
     // En el culto la LED nunca debe desaparecer: queda siempre encima en su pantalla y,
     // si Windows la minimiza o la esconde (Windows + D, "mostrar escritorio"…), vuelve sola.
@@ -282,6 +282,11 @@ function reabrirLED(motivo) {
   setTimeout(() => { reabriendo = false; if (pantallaLED()) abrirLED(); }, 1500);
 }
 function cerrarLED() { if (led && !led.isDestroyed()) led.close(); }
+// 1.13.1: el botón del Control dice «Prender» o «Apagar» según si la LED está abierta
+function avisarLED() {
+  if (!ventana || ventana.isDestroyed()) return;
+  ventana.webContents.executeJavaScript(`window.estadoLED && window.estadoLED(${!!(led && !led.isDestroyed())})`).catch(() => {});
+}
 function menuPantallas() {
   const todas = screen.getAllDisplays(), actual = pantallaLED();
   if (todas.length < 2) return [{ label: 'Solo hay una pantalla (Windows + P → Extender)', enabled: false }];
@@ -340,6 +345,7 @@ function abrirControl() {
     autoHideMenuBar: true   // todo oscuro: el menú se esconde (aparece con Alt o con el botón ☰ del Control)
   });
   ventana.loadURL(`http://localhost:${puerto}/control`);
+  ventana.webContents.on('did-finish-load', avisarLED);
   // corrector ortográfico en español (para corregir las alabanzas) con sugerencias al hacer clic derecho
   try { session.defaultSession.setSpellCheckerLanguages(['es-ES', 'es']); } catch {}
   ventana.webContents.on('context-menu', (e, p) => {
@@ -355,6 +361,7 @@ function abrirControl() {
   ventana.webContents.setWindowOpenHandler(({ url }) => {
     if (/\/__menu$/.test(url)) { const m = Menu.getApplicationMenu(); if (m) m.popup({ window: ventana }); return { action: 'deny' }; }
     if (/\/proyector(\?|$)/.test(url)) { abrirLED(); return { action: 'deny' }; }
+    if (/\/__apagar-led$/.test(url)) { cerrarLED(); return { action: 'deny' }; }
     if (url.startsWith(`http://localhost:${puerto}`)) return { action: 'allow' };
     shell.openExternal(url); return { action: 'deny' };
   });

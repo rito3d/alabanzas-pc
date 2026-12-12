@@ -577,7 +577,7 @@ const servidor = http.createServer(async (req, res) => {
       const permitidos = rol === 'control'
         ? ['cancionId', 'seccion', 'fondo', 'negro', 'ocultarTexto', 'mostrarCantante', 'tamanoLetra', 'listaCulto',
            'modo', 'recurso', 'medio', 'audio', 'biblia', 'brillo', 'recursosHoy', 'anuncios', 'anuncio', 'cinta', 'crono', 'animacion', 'animCoro', 'efectos', 'saludo', 'saludos', 'saludoDonde', 'saludoDur', 'saludoTam', 'saludoModo', 'muro',
-           'avisoLugar', 'avisoEntra', 'avisoTam', 'avisoDur', 'avisoFlot', 'partesCulto', 'partesNombres']
+           'avisoLugar', 'avisoEntra', 'avisoTam', 'avisoDur', 'avisoFlot', 'partesCulto', 'partesNombres', 'partesOcultas']
         : ['listaCulto'];
       if (Object.keys(cambios).some(k => !permitidos.includes(k))) return json(res, 403, { error: 'Solo el encargado de la pantalla puede hacer esto' });
       if ('listaCulto' in cambios) cambios.listaCulto = (Array.isArray(cambios.listaCulto) ? cambios.listaCulto : [])
@@ -590,6 +590,9 @@ const servidor = http.createServer(async (req, res) => {
         for (const id of estado.listaCulto) if (id in pc) limpio[id] = String(pc[id] == null ? '' : pc[id]).trim().slice(0, 30);
         estado.partesCulto = limpio;
         estado.partesNombres = (Array.isArray(estado.partesNombres) ? estado.partesNombres : [])
+          .map(x => String(x || '').trim().slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20);
+        // 1.13.1: partes fijas (Adoración, Coros…) que el encargado quitó de la lista
+        estado.partesOcultas = (Array.isArray(estado.partesOcultas) ? estado.partesOcultas : [])
           .map(x => String(x || '').trim().slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20); }
       estado.seccion = Math.max(0, parseInt(estado.seccion) || 0);
       estado.tamanoLetra = Math.min(200, Math.max(40, parseInt(estado.tamanoLetra) || 100));
