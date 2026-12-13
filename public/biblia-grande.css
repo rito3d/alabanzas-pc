@@ -49,7 +49,7 @@
 #bgVelo .bg-led iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
 #bgVelo .bg-flechas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #bgVelo .bg-flechas button, #bgVelo #bgQuitar { min-height: 56px; font-weight: 700; font-size: 16px; }
-#bgVelo .bg-ayuda { margin-top: auto; font-size: 14px; color: var(--bg-tenue); line-height: 1.6; }
+#bgVelo .bg-ayuda { font-size: 13px; color: var(--bg-tenue); line-height: 1.6; }
 #bgVelo .bg-ayuda kbd { font: 700 11px "JetBrains Mono", ui-monospace, Consolas, monospace; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.12); color: #f4f5f0; }
 /* botón del panel Biblia */
 #btnBibliaGrande { width: 100%; margin-top: 8px; min-height: 46px; font-weight: 700; }
@@ -59,3 +59,37 @@ html.claro #bgVelo .bg-lib, html.claro #bgVelo .bg-cap, html.claro #bgVelo .bg-v
 html.claro #bgVelo .bg-ayuda kbd { background: rgba(0,0,0,.08); color: #1e2118; }
 @media (prefers-reduced-motion: reduce) { #bgVelo, #bgVelo .bg-ven, #bgVelo .bg-lib, #bgVelo .bg-cap { animation: none !important; } }
 #bgVelo .bg-ver:focus:not(:focus-visible), #bgVelo .bg-lib:focus:not(:focus-visible), #bgVelo .bg-cap:focus:not(:focus-visible) { outline: none !important; }
+
+/* textos del culto (1.13.3) */
+#bgVelo .bg-der { overflow: hidden; }
+#bgVelo .bg-textos { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--bg-linea); padding-top: 12px; }
+#bgVelo .bg-tit2 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+#bgVelo #bgTxtN { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--bg-ac); color: #1e2118; font: 700 12px/22px "JetBrains Mono", ui-monospace, monospace; text-align: center; }
+#bgVelo #bgTxtN:empty { display: none; }
+#bgVelo #bgTxtVaciar { margin-left: auto; min-height: 32px; padding: 0 12px; font-size: 13px; }
+#bgVelo #bgTxtForm { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 6px; }
+#bgVelo #bgTxtForm input { height: 44px; border-radius: 14px; border: 1px solid var(--bg-linea); background: rgba(255,255,255,.08); color: inherit; padding: 0 12px; font-size: 15px; }
+#bgVelo #bgTxtCita { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--bg-ac) 55%, transparent) !important; }
+#bgVelo #bgTxtForm button { height: 44px; padding: 0; font-size: 22px; font-weight: 800; border-radius: 14px !important; }
+#bgVelo #bgTxtEste { min-height: 40px; font-size: 13px; font-weight: 600; }
+#bgVelo #bgTxtLista { flex: 1; min-height: 60px; overflow-y: auto; list-style: none; margin: 0; padding: 0 2px 0 0; display: grid; align-content: start; gap: 6px; }
+#bgVelo #bgTxtLista li { display: flex; align-items: stretch; border-radius: 16px; border: 1px solid var(--bg-linea); background: rgba(255,255,255,.06); animation: bgSube .25s both; }
+#bgVelo .bg-t-ir { flex: 1; display: flex !important; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px !important; text-align: left; border: 0 !important; background: transparent !important; box-shadow: none !important; color: inherit !important; }
+#bgVelo .bg-t-ir i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 13px "JetBrains Mono", ui-monospace, monospace; font-style: normal; background: rgba(255,255,255,.1); }
+#bgVelo .bg-t-ir span { display: grid; min-width: 0; }
+#bgVelo .bg-t-ir b { font-size: 17px; font-weight: 700; }
+#bgVelo .bg-t-ir small { font-size: 13px; color: var(--bg-tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bgVelo .bg-t-acc { display: flex; align-items: center; gap: 2px; padding-right: 6px; }
+#bgVelo .bg-t-acc button { width: 30px; height: 30px; padding: 0; border-radius: 10px !important; font-size: 12px; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--bg-tenue) !important; }
+#bgVelo .bg-t-acc button:hover:not(:disabled) { background: rgba(255,255,255,.12) !important; color: inherit !important; }
+#bgVelo .bg-t-acc button:disabled { opacity: .25; }
+#bgVelo #bgTxtLista li:hover { background: rgba(255,255,255,.1); }
+#bgVelo #bgTxtLista li.bg-t-on { border-color: var(--bg-ac); background: color-mix(in srgb, var(--bg-ac) 16%, transparent); }
+#bgVelo #bgTxtLista li.bg-t-on i { background: var(--bg-ac); color: #1e2118; }
+#bgVelo #bgTxtLista li.bg-t-leido:not(.bg-t-on) { opacity: .6; }
+#bgVelo #bgTxtLista li.bg-t-leido:not(.bg-t-on) i { color: var(--bg-ac); }
+#bgVelo #bgTxtLista .bg-t-vacio { display: block; padding: 12px; font-size: 14px; line-height: 1.5; color: var(--bg-tenue); border-style: dashed; background: transparent; }
+#bgVelo .bg-ver.bg-rango:not(.bg-on) { border-color: color-mix(in srgb, var(--bg-ac) 35%, transparent) !important; background: color-mix(in srgb, var(--bg-ac) 6%, transparent) !important; }
+html.claro #bgVelo #bgTxtForm input, html.claro #bgVelo #bgTxtLista li { background: rgba(0,0,0,.04); }
+html.claro #bgVelo #bgTxtN, html.claro #bgVelo #bgTxtLista li.bg-t-on i { color: #fff; }
+@media (prefers-reduced-motion: reduce) { #bgVelo #bgTxtLista li { animation: none !important; } }

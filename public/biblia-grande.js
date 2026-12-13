@@ -1,4 +1,4 @@
-// MMM LED — Control: 📖 Biblia en grande (1.11.0)
+// MMM LED — Control: 📖 Biblia en grande (1.11.0) · textos del culto guardados (1.13.3)
 // Ventana casi a pantalla completa: libro → capítulo → versículo → LED. Pensada para el lápiz y la pantalla táctil.
 // Usa lo que ya tiene el Control: bib, biblias, verDe, capitulo, proyectarVerso, guardarBib, pintarTodo, irACita, cambiar.
 (function () {
@@ -28,7 +28,14 @@
       '<div class="bg-led"><iframe id="bgLed" title="Vista de la pantalla LED"></iframe></div>' +
       '<div class="bg-flechas"><button type="button" id="bgAnt">‹ Anterior</button><button type="button" class="prim" id="bgSig">Siguiente ›</button></div>' +
       '<button type="button" id="bgQuitar">✖ Quitar de la LED</button>' +
-      '<p class="bg-ayuda">Toca un versículo para ponerlo en la LED.<br><kbd>→</kbd> siguiente · <kbd>←</kbd> anterior · <kbd>Esc</kbd> volver un paso</p>' +
+      '<section class="bg-textos" aria-label="Textos del culto">' +
+      '<div class="bg-tit2"><b>Textos del culto</b><span id="bgTxtN"></span><button type="button" id="bgTxtVaciar" title="Borrar toda la lista">Vaciar</button></div>' +
+      '<form id="bgTxtForm" autocomplete="off"><input id="bgTxtCita" placeholder="Romanos 8:28-30; Salmo 23" aria-label="Citas para guardar">' +
+      '<input id="bgTxtQuien" placeholder="Quién lo lee (opcional)" aria-label="Quién lo lee"><button type="submit" class="prim" title="Guardar en la lista">＋</button></form>' +
+      '<button type="button" id="bgTxtEste">☆ Guardar el versículo que está en la LED</button>' +
+      '<ol id="bgTxtLista"></ol>' +
+      '</section>' +
+      '<p class="bg-ayuda"><kbd>→</kbd> siguiente · <kbd>←</kbd> anterior · <kbd>Esc</kbd> volver un paso</p>' +
       '</aside></div>';
     document.body.appendChild(d);
     d.addEventListener('click', function (e) { if (e.target === d) cerrar(); });
@@ -57,14 +64,90 @@
     $('bgSig').onclick = function () { mover(1); };
     $('bgAnt').onclick = function () { mover(-1); };
     $('bgQuitar').onclick = function () { ultimoV = null; marcar(); $('btnLimpiar').click(); };
+    // ----- textos del culto: se guardan antes y se ponen en la LED cuando cada hermano lee -----
+    $('bgTxtForm').onsubmit = function (e) {
+      e.preventDefault();
+      var partes = $('bgTxtCita').value.split(/\s*[;\n]\s*|,\s*(?=\d?\s*[^\d\s,])/).filter(function (x) { return x.trim(); });
+      if (!partes.length) return $('bgTxtCita').focus();
+      var quien = $('bgTxtQuien').value.trim().slice(0, 40), malas = [];
+      partes.forEach(function (p) {
+        var r = leerCita(p);
+        if (typeof r === 'string') malas.push(r);
+        else textos.push(Object.assign(r, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), quien: quien, leido: false }));
+      });
+      guardarTextos(); pintarTextos();
+      if (malas.length) { aviso(malas.join(' · '), true); $('bgTxtCita').value = malas.length === partes.length ? $('bgTxtCita').value : ''; }
+      else { $('bgTxtCita').value = ''; $('bgTxtQuien').value = ''; aviso(partes.length > 1 ? partes.length + ' textos guardados ✔' : 'Texto guardado ✔'); }
+      $('bgTxtCita').focus();
+    };
+    $('bgTxtEste').onclick = function () {
+      var e = estado.biblia;
+      if (estado.modo !== 'biblia' || !e || e.v == null) return aviso('Primero pon un versículo en la LED.', true);
+      textos.push({ id: Date.now().toString(36), l: e.l, c: e.c, v1: e.v, v2: e.v, quien: $('bgTxtQuien').value.trim().slice(0, 40), leido: false });
+      $('bgTxtQuien').value = ''; guardarTextos(); pintarTextos(); aviso('Texto guardado ✔');
+    };
+    $('bgTxtVaciar').onclick = function () {
+      if (!textos.length || !confirm('¿Borrar todos los textos del culto?')) return;
+      textos = []; activo = null; guardarTextos(); pintarTextos(); marcar();
+    };
+    $('bgTxtLista').onclick = function (e) {
+      var li = e.target.closest('[data-t]'); if (!li) return;
+      var i = textos.findIndex(function (x) { return x.id === li.dataset.t; }); if (i < 0) return;
+      var act = e.target.closest('[data-acc]');
+      if (act && act.dataset.acc === 'quitar') { if (activo === textos[i].id) activo = null; textos.splice(i, 1); }
+      else if (act && act.dataset.acc === 'subir' && i > 0) textos.splice(i - 1, 0, textos.splice(i, 1)[0]);
+      else if (act && act.dataset.acc === 'bajar' && i < textos.length - 1) textos.splice(i + 1, 0, textos.splice(i, 1)[0]);
+      else if (!act) return ponerTexto(textos[i]);
+      guardarTextos(); pintarTextos(); marcar();
+    };
     // las flechas y Esc se quedan en esta ventana mientras está abierta
     document.addEventListener('keydown', function (e) {
       if (d.classList.contains('oculto')) return;
-      if (e.target && e.target.id === 'bgCita') { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } return; }
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } return; }
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); mover(1); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); mover(-1); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (paso === 'vers') { paso = 'caps'; pintar(); } else if (paso === 'caps') { paso = 'libros'; pintar(); } else cerrar(); }
     }, true);
+  }
+
+  // ----- textos del culto (se guardan en esta PC, hasta que se vacía la lista) -----
+  var textos = (function () { try { return JSON.parse(localStorage.getItem('textosCulto')) || []; } catch (e) { return []; } })(), activo = null;
+  function guardarTextos() { try { localStorage.setItem('textosCulto', JSON.stringify(textos)); } catch (e) {} }
+  // «Romanos 8:28-30», «1 Co 13:4», «Salmo 23» → { l, c, v1, v2 }  (o el error en palabras)
+  function leerCita(t) {
+    var m = /^\s*(\d?)\s*([^\d]+?)\s*(\d+)(?:(?:\s*[:.,]\s*|\s+)(\d+)(?:\s*[-–]\s*(\d+))?)?\s*$/.exec(t || '');
+    if (!m) return '«' + t.trim() + '»: escríbela así: Juan 3:16';
+    var b = verDe(bib.ver); if (!b) return 'Las Biblias todavía se están cargando';
+    var q = normalizar((m[1] || '') + m[2]).replace(/[\s.]+/g, '');
+    var l = b.libros.findIndex(function (x) { return normalizar(x.n).replace(/\s+/g, '').indexOf(q) === 0; });
+    if (l < 0) return 'No encontré el libro «' + m[2].trim() + '»';
+    var c = +m[3] - 1, nv = b.libros[l].v[c];
+    if (!nv) return b.libros[l].n + ' no tiene capítulo ' + (c + 1);
+    var v1 = m[4] ? +m[4] - 1 : 0, v2 = m[5] ? +m[5] - 1 : (m[4] ? v1 : nv - 1);
+    if (v1 >= nv) return b.libros[l].n + ' ' + (c + 1) + ' no tiene versículo ' + (v1 + 1);
+    return { l: l, c: c, v1: v1, v2: Math.max(v1, Math.min(v2, nv - 1)) };
+  }
+  function nombreCita(x) {
+    var b = verDe(bib.ver), lib = b && b.libros[x.l];
+    var v = x.v1 === x.v2 ? (x.v1 + 1) : (x.v1 + 1) + '-' + (x.v2 + 1);
+    var todo = lib && x.v1 === 0 && x.v2 === lib.v[x.c] - 1 && lib.v[x.c] > 1;
+    return (lib ? lib.n : 'Libro ' + (x.l + 1)) + ' ' + (x.c + 1) + (todo ? '' : ':' + v);
+  }
+  function pintarTextos() {
+    var L = $('bgTxtLista'); if (!L) return;
+    $('bgTxtN').textContent = textos.length ? textos.length : '';
+    L.innerHTML = textos.length ? textos.map(function (x, i) {
+      return '<li data-t="' + h(x.id) + '" class="' + (x.id === activo ? 'bg-t-on ' : '') + (x.leido ? 'bg-t-leido' : '') + '">' +
+        '<button type="button" class="bg-t-ir" title="Poner en la LED"><i>' + (x.leido ? '✓' : i + 1) + '</i><span><b>' + h(nombreCita(x)) + '</b>' + (x.quien ? '<small>' + h(x.quien) + '</small>' : '') + '</span></button>' +
+        '<span class="bg-t-acc"><button type="button" data-acc="subir" aria-label="Subir"' + (i ? '' : ' disabled') + '>▲</button><button type="button" data-acc="bajar" aria-label="Bajar"' + (i < textos.length - 1 ? '' : ' disabled') + '>▼</button>' +
+        '<button type="button" data-acc="quitar" aria-label="Quitar de la lista">✕</button></span></li>';
+    }).join('') : '<li class="bg-t-vacio">Escribe arriba los textos que dio el predicador. Cuando cada hermano lea, toca su texto y sale en la LED.</li>';
+  }
+  function ponerTexto(x) {
+    var b = verDe(bib.ver); if (!b || !b.libros[x.l] || !b.libros[x.l].v[x.c]) return aviso('Esa cita no está en esta Biblia.', true);
+    activo = x.id; x.leido = true; guardarTextos(); pintarTextos();
+    vista.l = x.l; vista.c = x.c; paso = 'vers'; bib.l = x.l; bib.c = x.c; ultimoV = x.v1;
+    proyectarVerso(x.v1); pintar();
   }
 
   function migas() {
@@ -111,7 +194,8 @@
   function marcar(centrar) {
     var e = estado.biblia, vivo = estado.modo === 'biblia' && e && e.ver === bib.ver && e.l === vista.l && e.c === vista.c;
     var v = ultimoV != null ? ultimoV : (vivo ? e.v : null);
-    document.querySelectorAll('#bgCont .bg-ver').forEach(function (b) { b.classList.toggle('bg-on', +b.dataset.v === v); });
+    var t = textos.find(function (x) { return x.id === activo; }), r = t && t.l === vista.l && t.c === vista.c ? t : null;
+    document.querySelectorAll('#bgCont .bg-ver').forEach(function (b) { var n = +b.dataset.v; b.classList.toggle('bg-on', n === v); b.classList.toggle('bg-rango', !!r && r.v1 !== r.v2 && n >= r.v1 && n <= r.v2); });
     var on = document.querySelector('#bgCont .bg-ver.bg-on'); if (on) on.scrollIntoView({ block: 'center', behavior: centrar ? 'auto' : 'smooth' });
   }
   function proyectar(v) {
@@ -135,7 +219,7 @@
     ultimoV = (estado.modo === 'biblia' && estado.biblia && estado.biblia.l === bib.l && estado.biblia.c === bib.c) ? estado.biblia.v : null;
     $('bgLed').src = '/proyector?vista=1';
     $('bgVelo').classList.remove('oculto');
-    pintar();
+    pintar(); pintarTextos();
     setTimeout(function () { $('bgCita').focus(); }, 200);
   }
   function cerrar() {
