@@ -101,10 +101,10 @@ function encenderServidor() {
     const s = require('./server.js');
     puerto = s.PUERTO;
     // el programa está en la PC de la iglesia: entra solo como Control, sin escribir la clave
-    s.alListo = () => session.defaultSession.cookies.set({
+    s.alListo = () => { puerto = s.PUERTO; return session.defaultSession.cookies.set({
       url: `http://localhost:${puerto}`, name: 'sesion', value: s.crearSesion('control'),
       expirationDate: Math.floor((Date.now() + s.DURACION_SESION) / 1000), sameSite: 'lax'
-    }).then(ok, ok);
+    }).then(ok, ok); };
     s.alError = mal;
     // al conectar la PC a otro grupo de la nube, el programa se vuelve a abrir solo
     s.alReiniciar = () => { saliendo = true; cerrarLED(); app.relaunch(); app.exit(0); };
@@ -389,7 +389,7 @@ app.whenReady().then(async () => {
     await dialog.showMessageBox({
       type: 'error', title: NOMBRE, message: 'No se pudo encender MMM LED',
       detail: e && e.code === 'EADDRINUSE'
-        ? `El puerto ${puerto} ya está en uso. Seguramente está abierta la ventana negra del programa antiguo (INICIAR.bat): ciérrala y vuelve a abrir MMM LED.`
+        ? `Los puertos 3000 a 3010 ya los usan otros programas de esta PC. Cierra la ventana negra del programa antiguo (INICIAR.bat) si está abierta, o reinicia la PC, y vuelve a abrir MMM LED.`
         : String(e && e.message || e)
     });
     return app.quit();

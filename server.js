@@ -16,7 +16,10 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 
-const PUERTO = process.env.PUERTO || 3000;
+// 1.14.1: si el 3000 ya lo usa otro programa de la PC (pasa en PCs con vMix u otros programas), se usa el siguiente libre
+let PUERTO = +process.env.PUERTO || 3000;
+const PUERTO_FIJO = !!process.env.PUERTO;
+let intentosPuerto = 0;
 // Programa (.exe): los datos, los fondos y config.js viven en Documentos\Alabanzas MMM
 // (ALABANZAS_CARPETA). Con INICIAR.bat siguen en esta misma carpeta, como siempre.
 const RAIZ = process.env.ALABANZAS_CARPETA || __dirname;
@@ -915,13 +918,20 @@ const servidor = http.createServer(async (req, res) => {
 });
 
 servidor.on('error', e => {
+  if (e.code === 'EADDRINUSE' && !PUERTO_FIJO && intentosPuerto < 10 && !servidor.listening) {
+    intentosPuerto++;
+    console.log(`   ⚠ El puerto ${PUERTO} ya lo usa otro programa: se prueba el ${PUERTO + 1}.`);
+    PUERTO++; module.exports.PUERTO = PUERTO;
+    return setTimeout(escuchar, 150);
+  }
   if (e.code === 'EADDRINUSE') console.log(`\n   ⚠ El puerto ${PUERTO} ya está en uso: el programa ya está abierto (¿quedó abierta la ventana negra de INICIAR.bat?).\n`);
   else console.error(e);
   if (process.send) process.send({ tipo: 'error', codigo: e.code });
   module.exports.alError && module.exports.alError(e);
 });
 module.exports = { PUERTO, CARPETA: RAIZ, servidor, nube, crearSesion, DURACION_SESION };
-servidor.listen(PUERTO, '0.0.0.0', () => {
+function escuchar() { servidor.listen(PUERTO, '0.0.0.0', alEscuchar); }
+function alEscuchar() {
   module.exports.alListo && module.exports.alListo();
   const ips = ipsLocales();
   console.log('\n  ==============================================');
@@ -944,4 +954,5 @@ servidor.listen(PUERTO, '0.0.0.0', () => {
   } else console.log('   ☁  Nube sin configurar: solo funciona dentro de la iglesia (ver LEEME.txt)\n');
   nube.iniciar();
   console.log('   No cierres esta ventana mientras se usa la app.\n');
-});
+}
+escuchar();
