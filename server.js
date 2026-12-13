@@ -306,6 +306,22 @@ const nube = crearNube({
 // Si en la app hay un culto con fecha de hoy, sus alabanzas (en el orden de la app, con quién canta y el tono)
 // pasan solas a la lista "Culto de hoy" del Control. Se puede cambiar a mano; si en la app lo cambian, se vuelve a poner.
 function hoyLocal() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+// 1.14.0: partes del culto compartidas con la app. El "tipo" de cada alabanza del culto es 'adoracion', 'coros', ''
+// o el nombre de otra parte (Ofrendas, Especiales, Especial Damas…). El culto guarda en "partes" el orden de sus partes;
+// si no lo tiene, vale "primero" (Adoración o Coros primero). Lo de "sin parte" ('') va al final.
+const CLAVE_PARTE = { 'Adoración': 'adoracion', 'Coros': 'coros' };
+const claveParte = n => CLAVE_PARTE[n] || String(n == null ? '' : n).trim().slice(0, 30);
+function ordenPartes(cu, tipos) {
+  const l = (cu && Array.isArray(cu.partes) && cu.partes.length ? cu.partes : (cu && cu.primero === 'coros' ? ['coros', 'adoracion'] : ['adoracion', 'coros']))
+    .map(x => String(x == null ? '' : x)).filter((x, i, a) => a.indexOf(x) === i);
+  for (const t of tipos || []) if (t && !l.includes(t)) l.push(t);
+  if (!l.includes('')) l.push('');
+  return l;
+}
+function ordenarTurnos(cu, ts) {
+  const o = ordenPartes(cu, ts.map(t => t.tipo || '')), r = t => o.indexOf(t.tipo || '');
+  return ts.sort((a, b) => r(a) - r(b) || (+a.orden || 0) - (+b.orden || 0));
+}
 function cultoDeApp() {
   const hoy = hoyLocal();
   const cultos = Object.values(programa).filter(d => d.id.startsWith('c_') && !d.borrada && d.fecha === hoy)
@@ -313,10 +329,7 @@ function cultoDeApp() {
   if (!cultos.length) return null;
   const turnos = [];
   for (const cu of cultos) {
-    const rango = cu.primero === 'coros' ? ['coros', 'adoracion', ''] : ['adoracion', 'coros', ''];
-    const r = t => { const i = rango.indexOf(t.tipo || ''); return i < 0 ? 2 : i; };
-    Object.values(programa).filter(t => t.id.startsWith('t_') && !t.borrada && t.cultoId === cu.id)
-      .sort((a, b) => r(a) - r(b) || (+a.orden || 0) - (+b.orden || 0)).forEach(t => turnos.push(t));
+    ordenarTurnos(cu, Object.values(programa).filter(t => t.id.startsWith('t_') && !t.borrada && t.cultoId === cu.id)).forEach(t => turnos.push(t));
   }
   return { nombre: cultos.map(c => c.nombre || 'Culto').join(' + '), fecha: hoy, turnos };
 }
@@ -327,10 +340,7 @@ function cultosDeApp() {
   const desde = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   return Object.values(programa).filter(c => c.id.startsWith('c_') && !c.borrada && c.fecha >= desde)
     .sort((a, b) => a.fecha.localeCompare(b.fecha)).map(c => {
-      const rango = c.primero === 'coros' ? ['coros', 'adoracion', ''] : ['adoracion', 'coros', ''];
-      const r = t => { const i = rango.indexOf(t.tipo || ''); return i < 0 ? 2 : i; };
-      const turnos = Object.values(programa).filter(t => t.id.startsWith('t_') && !t.borrada && t.cultoId === c.id && existe(t.cancionId))
-        .sort((a, b) => r(a) - r(b) || (+a.orden || 0) - (+b.orden || 0))
+      const turnos = ordenarTurnos(c, Object.values(programa).filter(t => t.id.startsWith('t_') && !t.borrada && t.cultoId === c.id && existe(t.cancionId)))
         .map(t => ({ cancionId: t.cancionId, cantante: t.cantante || '', tono: t.tono || '', tipo: t.tipo || '' }));
       return { id: c.id, fecha: c.fecha, nombre: c.nombre || 'Culto', turnos };
     });
@@ -362,7 +372,8 @@ function llevarCultoALaApp(antes, lista) {
   const quedan = c.turnos.filter(t => !quitadas.includes(t.cancionId));
   const cultos = Object.values(programa).filter(d => d.id.startsWith('c_') && !d.borrada && d.fecha === c.fecha)
     .sort((a, b) => String(a.actualizada || '').localeCompare(String(b.actualizada || '')));
-  const rango = (cu, tipo) => { const i = (cu.primero === 'coros' ? ['coros', 'adoracion', ''] : ['adoracion', 'coros', '']).indexOf(tipo || ''); return i < 0 ? 2 : i; };
+  // 1.14.0: la parte puesta en la PC (🏷 o ▲▼ en el borde) pasa a la app
+  const pcs = estado.partesCulto || {}, tipoPC = id => id in pcs ? claveParte(pcs[id]) : null;
   // un turno por alabanza, en el orden de la PC (las que faltan en la app se crean)
   const orden = lista.map(id => quedan.find(t => t.cancionId === id) || { cancionId: id, nuevo: true });
   const valores = orden.filter(t => !t.nuevo).map(t => +t.orden || 0).sort((a, b) => a - b);
@@ -373,12 +384,11 @@ function llevarCultoALaApp(antes, lista) {
     const vecino = previo || orden.find(x => !x.nuevo);
     let cu = cultos.findIndex(x => x.id === (t.nuevo ? vecino && vecino.cultoId : t.cultoId));
     if (cu < 0) cu = cultos.length - 1;
-    let tipo = t.nuevo ? (vecino && vecino.tipo) || '' : t.tipo || '';
-    // si en la PC se movió a otra parte del culto, toma la parte de la alabanza de arriba
-    if (previo) {
-      const cp = cultos.findIndex(x => x.id === previo.cultoId);
-      if (cu < cp || (cu === cp && rango(cultos[cu], tipo) < rango(cultos[cu], previo.tipo))) { cu = cp; tipo = previo.tipo || ''; }
-    }
+    // cada alabanza se queda en su parte (la que se le puso en la PC, o la que ya tenía); una nueva toma la de la de arriba.
+    // El orden de las partes sale del orden de la PC (más abajo).
+    let tipo = tipoPC(t.cancionId);
+    if (tipo === null) tipo = t.nuevo ? (vecino && vecino.tipo) || '' : t.tipo || '';
+    if (previo) { const cp = cultos.findIndex(x => x.id === previo.cultoId); if (cu < cp) cu = cp; }
     const cultoId = cultos[cu].id;
     if (t.nuevo) {
       const song = canciones.find(x => x.id === t.cancionId) || {};
@@ -388,9 +398,22 @@ function llevarCultoALaApp(antes, lista) {
       if (t.cultoId !== cultoId || (t.tipo || '') !== tipo || (+t.orden || 0) !== valores[i]) poner(t, { cultoId, tipo, orden: valores[i] });
       previo = { ...t, cultoId, tipo };
     }
+    orden[i] = { ...orden[i], cultoId, tipo };
   });
+  // el orden de las partes de la PC (▲▼ de la franja) queda guardado en cada culto de la app
+  for (const cu of cultos) {
+    const enPC = orden.filter(t => t.cultoId === cu.id).map(t => t.tipo || '').filter((x, k, a) => a.indexOf(x) === k);
+    if (!enPC.length) continue;
+    const partes = enPC.concat(ordenPartes(cu, []).filter(x => !enPC.includes(x)));
+    const viejo = JSON.stringify(ordenPartes(cu, enPC));
+    if (JSON.stringify(partes) === viejo) continue;
+    const ia = partes.indexOf('adoracion'), ic = partes.indexOf('coros');
+    poner(cu, { partes, primero: ic >= 0 && (ia < 0 || ic < ia) ? 'coros' : 'adoracion' });
+  }
+  estado.partesCulto = {}; // ya están en la app: desde ahora salen de ahí
   guardarJSON(ARCH_PROGRAMA, programa);
   revisarCulto();
+  guardarEstado(); emitir('estado', estado);
   nube.marcarCancion(); // sube los cambios pronto
 }
 // 1.7.6: si quedó un ensayo elegido con la 1.7.5, se quita y "Hoy" vuelve a ser solo el culto de hoy
@@ -582,7 +605,7 @@ const servidor = http.createServer(async (req, res) => {
       if (Object.keys(cambios).some(k => !permitidos.includes(k))) return json(res, 403, { error: 'Solo el encargado de la pantalla puede hacer esto' });
       if ('listaCulto' in cambios) cambios.listaCulto = (Array.isArray(cambios.listaCulto) ? cambios.listaCulto : [])
         .filter(existe).filter((id, i, a) => a.indexOf(id) === i);
-      const antes = { culto: JSON.stringify(estado.listaCulto), id: estado.cancionId, sec: estado.seccion };
+      const antes = { culto: JSON.stringify(estado.listaCulto), partes: JSON.stringify(estado.partesCulto || {}), id: estado.cancionId, sec: estado.seccion };
       for (const k of permitidos) if (k in cambios) estado[k] = cambios[k];
       if (!Array.isArray(estado.listaCulto)) estado.listaCulto = [];
       // 1.13.0: partes del culto de hoy (Adoración, Coros, Ofrendas, Especiales o una propia) por alabanza
@@ -678,7 +701,7 @@ const servidor = http.createServer(async (req, res) => {
 
       guardarEstado();
       emitir('estado', estado);
-      if (JSON.stringify(estado.listaCulto) !== antes.culto) {
+      if (JSON.stringify(estado.listaCulto) !== antes.culto || JSON.stringify(estado.partesCulto || {}) !== antes.partes) {
         llevarCultoALaApp(JSON.parse(antes.culto), estado.listaCulto.slice());
         nube.marcarCulto();
       }

@@ -812,13 +812,16 @@ function pintarLado() {
 
 // ----- Hoy -----
 // 1.13.0: partes del culto (Adoración, Coros, Ofrendas, Especiales o una propia).
-// Lo que viene de la app trae Adoración/Coros; en la PC se cambia con 🏷 en cada alabanza.
+// Lo que viene de la app trae su parte; en la PC se cambia con 🏷 o ▲▼ y vuelve a la app (1.14.0).
 const PARTES_BASE = ['Adoración', 'Coros', 'Ofrendas', 'Especiales'];
 const PARTE_APP = { adoracion: 'Adoración', coros: 'Coros' };
 const PARTE_COLOR = { 'Adoración': '#a78bfa', 'Coros': '#38bdf8', 'Ofrendas': '#f5b942', 'Especiales': '#f472b6' };
 const PARTE_OTROS = ['#34d399', '#fb7185', '#60a5fa', '#facc15', '#c084fc', '#2dd4bf'];
+// 1.14.0: también las partes propias que vienen de la app (Especial Damas…)
 const partesNombres = () => PARTES_BASE.filter(x => !(estado.partesOcultas || []).includes(x))
-  .concat((estado.partesNombres || []).filter(x => !PARTES_BASE.includes(x)));
+  .concat((estado.partesNombres || []).filter(x => !PARTES_BASE.includes(x)))
+  .concat(Object.values((estado.cultoApp && estado.cultoApp.info) || {}).map(i => i.tipo).filter(t => t && !PARTE_APP[t]))
+  .filter((x, i, a) => a.indexOf(x) === i);
 function colorParte(n) {
   if (PARTE_COLOR[n]) return PARTE_COLOR[n];
   let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -828,7 +831,7 @@ function parteDe(id) {
   const pc = estado.partesCulto || {};
   if (id in pc) return pc[id] || '';
   const inf = estado.cultoApp && estado.cultoApp.info && estado.cultoApp.info[id];
-  return (inf && PARTE_APP[inf.tipo]) || '';
+  return (inf && (PARTE_APP[inf.tipo] || inf.tipo)) || '';
 }
 // grupos seguidos de la lista: [{ parte, ids }]
 function gruposHoy(lista) {
