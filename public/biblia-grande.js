@@ -59,6 +59,8 @@
     $('bgCont').onclick = function (e) {
       var a = e.target.closest('[data-l]'); if (a) { vista.l = +a.dataset.l; vista.c = null; paso = 'caps'; return pintar(); }
       var c = e.target.closest('[data-c]'); if (c) { vista.c = +c.dataset.c; paso = 'vers'; ultimoV = null; return pintar(); }
+      // 1.14.3: el ＋ de cada versículo lo guarda en "Textos del culto" sin ponerlo en la LED
+      var g = e.target.closest('[data-g]'); if (g) { e.stopPropagation(); return guardarVerso(+g.dataset.g); }
       var v = e.target.closest('[data-v]'); if (v) proyectar(+v.dataset.v);
     };
     $('bgSig').onclick = function () { mover(1); };
@@ -135,6 +137,7 @@
   }
   function pintarTextos() {
     var L = $('bgTxtLista'); if (!L) return;
+    marcarGuardados();
     $('bgTxtN').textContent = textos.length ? textos.length : '';
     L.innerHTML = textos.length ? textos.map(function (x, i) {
       return '<li data-t="' + h(x.id) + '" class="' + (x.id === activo ? 'bg-t-on ' : '') + (x.leido ? 'bg-t-leido' : '') + '">' +
@@ -142,6 +145,22 @@
         '<span class="bg-t-acc"><button type="button" data-acc="subir" aria-label="Subir"' + (i ? '' : ' disabled') + '>▲</button><button type="button" data-acc="bajar" aria-label="Bajar"' + (i < textos.length - 1 ? '' : ' disabled') + '>▼</button>' +
         '<button type="button" data-acc="quitar" aria-label="Quitar de la lista">✕</button></span></li>';
     }).join('') : '<li class="bg-t-vacio">Escribe arriba los textos que dio el predicador. Cuando cada hermano lea, toca su texto y sale en la LED.</li>';
+  }
+  function guardarVerso(v) {
+    if (vista.l == null || vista.c == null) return;
+    var ya = textos.find(function (x) { return x.l === vista.l && x.c === vista.c && x.v1 === v && x.v2 === v; });
+    if (ya) return aviso('Ese versículo ya está en Textos del culto.');
+    var q = $('bgTxtQuien');
+    textos.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), l: vista.l, c: vista.c, v1: v, v2: v, quien: q ? q.value.trim().slice(0, 40) : '', leido: false });
+    if (q) q.value = '';
+    guardarTextos(); pintarTextos(); aviso(nombreCita({ l: vista.l, c: vista.c, v1: v, v2: v }) + ' guardado ✔');
+  }
+  // los versículos que ya están en "Textos del culto" muestran ✓ en lugar de ＋
+  function marcarGuardados() {
+    document.querySelectorAll('#bgCont .bg-guardar').forEach(function (b) {
+      var n = +b.dataset.g, ok = textos.some(function (x) { return x.l === vista.l && x.c === vista.c && n >= x.v1 && n <= x.v2; });
+      b.classList.toggle('ok', ok); b.textContent = ok ? '✓' : '＋';
+    });
   }
   function ponerTexto(x) {
     var b = verDe(bib.ver); if (!b || !b.libros[x.l] || !b.libros[x.l].v[x.c]) return aviso('Esa cita no está en esta Biblia.', true);
@@ -184,8 +203,8 @@
       capitulo(bib.ver, l, c).then(function (cap) {
         if (n !== pedido) return;
         C.innerHTML = '<p class="bg-testa">' + h(libs[l].n) + ' ' + (c + 1) + ' · toca un versículo para ponerlo en la LED</p><div class="bg-vers">' +
-          cap.versiculos.map(function (t, i) { return '<button type="button" class="bg-ver" data-v="' + i + '"><em>' + (i + 1) + '</em><span>' + h(t) + '</span></button>'; }).join('') + '</div>';
-        marcar(true);
+          cap.versiculos.map(function (t, i) { return '<button type="button" class="bg-ver" data-v="' + i + '"><em>' + (i + 1) + '</em><span>' + h(t) + '</span><span class="bg-guardar" data-g="' + i + '" role="button" title="Guardar en Textos del culto (no sale en la LED)" aria-label="Guardar versículo ' + (i + 1) + ' en Textos del culto">＋</span></button>'; }).join('') + '</div>';
+        marcar(true); marcarGuardados();
       }).catch(function (e) { if (n === pedido) C.innerHTML = '<div class="bg-vacio">' + h(e.message) + '</div>'; });
     }
   }

@@ -36,7 +36,7 @@
   font-size: 25px; font-weight: 800; animation: bgSube .28s both; }
 #bgVelo .bg-cap:hover { background: color-mix(in srgb, var(--bg-ac) 18%, transparent) !important; border-color: color-mix(in srgb, var(--bg-ac) 60%, transparent) !important; }
 #bgVelo .bg-vers { display: grid; gap: 8px; max-width: 980px; }
-#bgVelo .bg-ver { display: grid !important; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; text-align: left; padding: 14px 16px !important; border-radius: 18px !important;
+#bgVelo .bg-ver { display: grid !important; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 12px; align-items: start; text-align: left; padding: 14px 16px !important; border-radius: 18px !important;
   border: 1px solid transparent !important; background: rgba(255,255,255,.05) !important; box-shadow: none !important; color: inherit !important; font-size: 20px; line-height: 1.45; font-weight: 500; white-space: normal; }
 #bgVelo .bg-ver:hover { background: rgba(255,255,255,.1) !important; }
 #bgVelo .bg-ver em { font: 700 15px "JetBrains Mono", ui-monospace, Consolas, monospace; font-style: normal; color: var(--bg-ac); padding-top: 4px; }
@@ -93,3 +93,8 @@ html.claro #bgVelo .bg-ayuda kbd { background: rgba(0,0,0,.08); color: #1e2118; 
 html.claro #bgVelo #bgTxtForm input, html.claro #bgVelo #bgTxtLista li { background: rgba(0,0,0,.04); }
 html.claro #bgVelo #bgTxtN, html.claro #bgVelo #bgTxtLista li.bg-t-on i { color: #fff; }
 @media (prefers-reduced-motion: reduce) { #bgVelo #bgTxtLista li { animation: none !important; } }
+
+/* 1.14.3: ＋ para guardar el versículo en "Textos del culto" sin ponerlo en la LED */
+#bgVelo .bg-guardar { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -4px -6px 0; border-radius: 14px; font-size: 24px; font-weight: 700; color: var(--bg-ac); border: 1.5px solid color-mix(in srgb, var(--bg-ac) 45%, transparent); background: rgba(0,0,0,.18); cursor: pointer; transition: transform .15s, background .15s; }
+#bgVelo .bg-guardar:hover { background: color-mix(in srgb, var(--bg-ac) 22%, transparent); transform: scale(1.08); }
+#bgVelo .bg-guardar.ok { color: #111; background: var(--bg-ac); border-color: var(--bg-ac); font-size: 20px; }
