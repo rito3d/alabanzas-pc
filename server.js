@@ -349,6 +349,15 @@ function cultosDeApp() {
     });
 }
 function revisarCulto(vaciarSiNada) {
+  // 1.14.2: la lista de "Culto de hoy" vale solo para su día. Al día siguiente se vacía,
+  // aunque hoy no haya culto en la app (antes quedaban las alabanzas de ayer).
+  const hoy = hoyLocal();
+  if (!estado.listaDia) estado.listaDia = (estado.cultoApp && estado.cultoApp.fecha) || hoy;
+  if (estado.listaDia !== hoy) {
+    estado.listaDia = hoy;
+    estado.listaCulto = []; estado.partesCulto = {}; estado.cultoApp = null; estado.cultoAppFirma = '-';
+    console.log('   [culto] cambió el día: se vació "Culto de hoy"');
+  }
   const c = cultoDeApp();
   const ids = c ? c.turnos.map(t => t.cancionId).filter(existe).filter((id, i, a) => a.indexOf(id) === i) : [];
   const info = {};
