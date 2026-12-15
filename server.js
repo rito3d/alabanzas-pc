@@ -231,6 +231,7 @@ function emitirControl(tipo, datos) {
   const msg = `event: ${tipo}\ndata: ${JSON.stringify(datos)}\n\n`;
   for (const res of clientes) if (res.esControl) { try { res.write(msg); } catch {} }
 }
+const LECTURA_VMIX = /^\/(vmix|eventos|crono-estilos\.(css|js)|fuentes\/[\w.-]+|api\/(canciones|recursos|estado|biblias(\/\d+)?(\/[\w-]+\/\d+\/\d+)?|biblias\/[\w-]+\/\d+\/\d+)|fondos\/.*|recursos\/.*)$/;
 const esEstaPC = req => !req.headers['x-forwarded-for'] && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 
 // ---------- Comentarios del directo de Facebook ----------
@@ -545,7 +546,9 @@ const servidor = http.createServer(async (req, res) => {
     if (libres.includes(ruta)) {
       return servirArchivo(req, res, path.join(PUBLICO, ruta === '/login' ? 'login.html' : ruta.slice(1)));
     }
-    const rol = rolDe(req);
+    // 1.16.0: vMix (en esta misma PC) entra sin clave a /vmix y a lo que esa página necesita, solo para leer
+    let rol = rolDe(req);
+    if (!rol && req.method === 'GET' && esEstaPC(req) && LECTURA_VMIX.test(ruta)) rol = 'pantalla';
     const esPagina = !ruta.startsWith('/api/') && ruta !== '/eventos' && !ruta.startsWith('/fondos/') && !ruta.startsWith('/recursos/') && !/\.\w+$/.test(ruta);
     const necesitaControl = ruta === '/control' || ruta === '/api/respaldo' ||
       (/^\/api\/(fondos|recursos|cultos|biblias)/.test(ruta) && req.method !== 'GET');
@@ -813,7 +816,7 @@ const servidor = http.createServer(async (req, res) => {
     // --- Biblias
     // las Biblias agregadas a mano (con derechos de autor, como la RVR1960) son solo para esta PC:
     // no se muestran ni se entregan a los celulares ni a otro equipo, aunque entre con la clave de control
-    const bibliaPC = rol === 'control' && esEstaPC(req);
+    const bibliaPC = (rol === 'control' || rol === 'pantalla') && esEstaPC(req); // 'pantalla' = vMix en esta PC, solo lectura
     if (ruta === '/api/biblias' && req.method === 'GET') return json(res, 200, biblias.lista().filter(b => !b.propia || bibliaPC));
     if (ruta === '/api/biblias' && req.method === 'POST') {
       if (!bibliaPC) return json(res, 403, { error: 'Las Biblias con derechos de autor solo se agregan en la PC de la iglesia, desde el programa MMM LED.' });
@@ -915,7 +918,7 @@ const servidor = http.createServer(async (req, res) => {
     }
 
     // --- páginas
-    const paginas = { '/': 'index.html', '/control': 'control.html', '/proyector': 'proyector.html', '/musicos': 'musicos.html' };
+    const paginas = { '/': 'index.html', '/control': 'control.html', '/proyector': 'proyector.html', '/vmix': 'proyector.html', '/musicos': 'musicos.html' };
     if (paginas[ruta]) return servirArchivo(req, res, path.join(PUBLICO, paginas[ruta]));
     const arch = dentroDe(PUBLICO, ruta.slice(1));
     if (arch) return servirArchivo(req, res, arch);

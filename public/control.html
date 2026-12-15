@@ -1729,7 +1729,7 @@ function pintarSaludosLado(L) {
       <div class="seg" id="saModo"><button data-v="arriba" title="Tarjeta arriba; la letra sigue visible">Arriba</button><button data-v="abajo" title="Tarjeta abajo; la letra sigue visible">Abajo</button><button data-v="grande" title="Un saludo a pantalla completa, con letra grande">En grande</button><button data-v="muro" title="Todos los saludos que quieras en una sola ventana">Muro</button></div>
       <div id="saModoNota" class="nota" style="margin:6px 2px 0"></div>
       <div class="sub">Dónde se ve</div>
-      <div class="seg" id="saDonde"><button data-v="led">Pantalla LED</button><button data-v="obs">Solo OBS</button><button data-v="ambos">Las dos</button></div>
+      <div class="seg" id="saDonde"><button data-v="led">Pantalla LED</button><button data-v="obs">Solo vMix/OBS</button><button data-v="ambos">Las dos</button></div>
       <div class="sub">Cuánto tiempo se queda</div>
       <div class="seg" id="saDur"><button data-v="10">10 s</button><button data-v="20">20 s</button><button data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="0" title="El saludo se queda en pantalla hasta que pulses Quitar">Hasta quitarlo</button></div>
       <div class="sub">Tamaño</div>
@@ -1765,12 +1765,12 @@ function pintarSaludosLado(L) {
   const donde = estado.saludoDonde || 'led';
   $('saDonde').querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.v === donde));
   $('saDur').querySelectorAll('button').forEach(b => b.classList.toggle('activo', +b.dataset.v === (estado.saludoDur ?? 10)));
-  const dir = `http://localhost:${location.port || 80}/saludos`;
+  const dir = `http://localhost:${location.port || 80}/saludos`, dirV = `http://localhost:${location.port || 80}/vmix`;
   $('saObs').innerHTML = donde === 'led' ? 'Los saludos salen abajo en la pantalla LED, sin tapar la letra.'
-    : `<b>Para OBS</b>: agrega una fuente <b>Navegador</b> con la dirección <b style="user-select:all;color:var(--acento)">${dir}</b>, ancho 1920 y alto 1080. El fondo es transparente. <a href="#" id="saCopiar">Copiar dirección</a>`;
+    : `<b>Para vMix</b>: <i>Add Input → Web Browser</i>, dirección <b style="user-select:all;color:var(--acento)">${dirV}</b>, ancho 1920 y alto 1080; el fondo es transparente (se pone como superposición sobre la cámara). Ahí salen también el versículo, los avisos y la cinta. <a href="#" id="saCopiar">Copiar dirección</a><br><b>Para OBS</b> (solo saludos): fuente <i>Navegador</i> con <span style="user-select:all">${dir}</span>`;
   pintarFbCaja();
   const cp = $('saCopiar');
-  if (cp) cp.onclick = e => { e.preventDefault(); const t = document.createElement('textarea'); t.value = dir; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); aviso('Dirección copiada ✔'); } catch {} t.remove(); };
+  if (cp) cp.onclick = e => { e.preventDefault(); const t = document.createElement('textarea'); t.value = dirV; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); aviso('Dirección copiada ✔'); } catch {} t.remove(); };
 }
 function pintarSaludosCentro() {
   const l = estado.saludos || [], esMuro = (estado.saludoModo || 'arriba') === 'muro';

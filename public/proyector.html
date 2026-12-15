@@ -167,6 +167,10 @@
     position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.12);
     color: #fff; font: 16px system-ui; padding: 10px 16px; border-radius: 10px; transition: opacity .6s;
   }
+  /* 1.16.0: /vmix = la misma pantalla pero solo con lo que se escribe (versículo, saludos, avisos, cinta, cronómetro), sobre fondo transparente, para ponerla encima de las cámaras en vMix */
+  html.vmix, html.vmix body { background: transparent !important; }
+  html.vmix #fondos, html.vmix #oscurecer, html.vmix #luz, html.vmix #recurso, html.vmix #trHoja,
+  html.vmix #trCubre, html.vmix #brillo, html.vmix #negro, html.vmix #pista { display: none !important; }
 </style>
 <link rel="stylesheet" href="/crono-estilos.css">
 <script src="/crono-estilos.js"></script>
@@ -192,7 +196,10 @@
 <script src="/comun.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const vistaPrevia = new URLSearchParams(location.search).has('vista');
+// 1.16.0: /vmix → solo texto sobre fondo transparente (sin fotos, videos, presentaciones ni audio). Con ?letras=1 también salen las letras de las alabanzas.
+const enVmix = location.pathname === '/vmix', conLetras = enVmix && new URLSearchParams(location.search).has('letras');
+if (enVmix) document.documentElement.classList.add('vmix', 'sin-cursor');
+const vistaPrevia = enVmix || new URLSearchParams(location.search).has('vista');
 let canciones = [], recursos = [], estado = {}, fondoActual = undefined, textoActual = '';
 
 if (vistaPrevia) $('pista').remove();
@@ -433,7 +440,7 @@ function trDe(r) {
   const m = (r && TRANS.includes(r.trans) && r.trans) || (TRANS.includes(ef.transicion) ? ef.transicion : 'fundido');
   return { m, d: Math.min(2000, Math.max(300, +ef.transDur || 600)) };
 }
-function recursoEntrante() { const er = estado.modo === 'recurso' && estado.recurso; return er ? recursos.find(x => x.id === er.id) || null : null; }
+function recursoEntrante() { if (enVmix) return null; const er = estado.modo === 'recurso' && estado.recurso; return er ? recursos.find(x => x.id === er.id) || null : null; }
 function claveContenido() { const r = recursoEntrante(); return r ? 'r:' + r.id : 'texto'; }
 function nombreEntrante(r) {
   if (r) return r.nombre || '';
@@ -601,7 +608,7 @@ async function pintarYa() {
     if (h === null) return;
     html = h;
     if (ef.biblia !== 'simple') anim = 'versiculo';
-  } else if (modo === 'cancion') {
+  } else if (modo === 'cancion' && (!enVmix || conLetras)) {
     const c = canciones.find(x => x.id === estado.cancionId);
     const d = c ? diapositivas(c) : [];
     const diap = d[Math.min(estado.seccion || 0, d.length - 1)];
@@ -628,12 +635,10 @@ async function pintarYa() {
   $('negro').classList.toggle('on', !!estado.negro);
   $('oscurecer').style.opacity = html ? 1 : 0;
   $('brillo').style.opacity = (100 - (estado.brillo || 100)) / 100;
-  ponerFondo(estado.fondo || null);
-  ponerRecurso();
-  ponerAudio();
+  if (!enVmix) { ponerFondo(estado.fondo || null); ponerRecurso(); ponerAudio(); }
   ponerCinta();
   const md = estado.saludoModo || 'arriba', xs = md === 'muro' ? estado.muro : estado.saludo;
-  const saludoVisible = !!xs && (!xs.hasta || xs.hasta > Date.now()) && ['led', 'ambos'].includes(estado.saludoDonde || 'led');
+  const saludoVisible = !!xs && (!xs.hasta || xs.hasta > Date.now()) && (enVmix ? ['obs', 'ambos'] : ['led', 'ambos']).includes(estado.saludoDonde || 'led');
   ponerSaludo({ saludo: estado.saludo, muro: estado.muro, modo: md, tam: estado.saludoTam, visible: saludoVisible });
   const avLado = ponerAvisoFlot();
   $('capaSaludo').classList.toggle('conCinta', !!estado.cinta); // si corre la cinta, el saludo va encima de ella
