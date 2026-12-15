@@ -10,6 +10,14 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
 
+## 1.15.0: el Control ordenado en el celular
+- Solo en el celular (hasta 820 px de ancho); en la PC no cambia nada. Archivos: `public/movil.css` y `public/movil.js`.
+- Las secciones (En vivo, Hoy, Alabanzas, Biblia…) van en **una sola fila** que se desliza y se queda arriba al bajar. Antes eran 9 botones grandes en 3 filas.
+- Abajo siempre se ve **qué hay en la LED** (tocarlo lleva a En vivo), con ◀ Anterior / ⬛ / Siguiente ▶. Ya no se repiten Anterior/Siguiente junto al título.
+- Al tocar una alabanza, una foto o un capítulo, la página **baja sola hasta sus pantallas**.
+- En Anuncios, "Dónde sale, cómo entra y tamaño" va en un desplegable.
+- El selector 🎨 de estilo del Control pasa a la sección Efectos. Sin las manchas de color del fondo.
+
 ## 1.13.0: partes del culto de hoy
 - La lista **Culto de hoy** ahora se separa por partes con su color: **Adoración**, **Coros**, **Ofrendas**, **Especiales** o una propia (Santa Cena, Niños…). Lo que viene de la app ya llega con Adoración/Coros.
 - Botón **🏷** en cada alabanza para elegir la parte (o escribir una nueva). En el borde de una parte, ▲/▼ la pasa a la parte de al lado. Cada parte tiene ▲/▼ para moverla entera.
