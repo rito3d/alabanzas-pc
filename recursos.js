@@ -259,11 +259,14 @@ Write-Output ('LISTO ' + ($i - 1))
     return r;
   }
   // dónde se quedó una presentación (para seguir en el próximo culto)
-  function marcar(id, p, manual) {
+  // 1.15.1: bloq = lección guardada (🔒). Mientras esté bloqueada, pasar diapositivas no la mueve:
+  // solo cambia con la mano (guardar otra vez o desbloquear)
+  function marcar(id, p, manual, bloq) {
     const r = buscar(id); if (!r || r.tipo !== 'presentacion') return null;
+    if (r.ultima && r.ultima.bloq && !manual) return r;
     p = Math.max(0, Math.min((r.paginas || 1) - 1, parseInt(p) || 0));
     if (r.ultima && r.ultima.p === p && !manual) return r;
-    r.ultima = { p, fecha: new Date().toISOString(), manual: !!manual };
+    r.ultima = { p, fecha: new Date().toISOString(), manual: !!manual, bloq: !!bloq };
     guardar(); alCambiar();
     return r;
   }

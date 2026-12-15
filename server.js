@@ -774,8 +774,8 @@ const servidor = http.createServer(async (req, res) => {
       try { return json(res, 200, await recursos.reconvertir(m[1])); } catch (e) { return json(res, 400, { error: e.message }); }
     }
     if ((m = /^\/api\/recursos\/([\w-]+)\/marcar$/.exec(ruta)) && req.method === 'POST') {
-      const { p } = await leerCuerpo(req, 2000);
-      const r = recursos.marcar(m[1], p, true);
+      const { p, bloquear } = await leerCuerpo(req, 2000);
+      const r = recursos.marcar(m[1], p, true, !!bloquear);
       return r ? json(res, 200, r) : json(res, 400, { error: 'No existe' });
     }
     if ((m = /^\/api\/recursos\/([\w-]+)\/a-fondo$/.exec(ruta)) && req.method === 'POST') {
