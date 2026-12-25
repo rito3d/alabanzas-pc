@@ -145,7 +145,7 @@ let estado = Object.assign({
   audio: null,          // { id, play, n }  audio sonando en la PC
   biblia: null,         // { ver, ver2, l, c, v }  versículo en pantalla (libro, capítulo, versículo desde 0)
   brillo: 100,          // brillo de toda la pantalla LED (para que no encandile)
-  recursosHoy: [],      // recursos y pasajes del culto de hoy: [{ t:'r', id } | { t:'b', ver, l, c, v }]
+  recursosHoy: [],      // recursos y pasajes del culto de hoy: [{ t:'r', id } | { t:'b', ver, l, c, v }] (los de la app llevan además app, ref…)
   anuncios: [],         // anuncios guardados: [{ id, titulo, texto }]
   anuncio: null,        // { titulo, texto }  anuncio en pantalla completa (modo 'anuncio')
   cinta: null,          // texto que corre abajo de la pantalla, encima de todo
@@ -349,6 +349,33 @@ function cultosDeApp() {
       return { id: c.id, fecha: c.fecha, nombre: c.nombre || 'Culto', turnos };
     });
 }
+// 1.17.0: los versículos que agregan en la app al culto de hoy aparecen en "Culto de hoy" (nunca salen solos a la LED).
+// estado.versApp recuerda lo que ya se puso: si el encargado quita uno, no vuelve salvo que lo cambien en la app.
+function revisarVersiculos() {
+  const hoy = hoyLocal(), vivos = Object.values(programa).filter(d => !d.borrada);
+  const bloques = vivos.filter(d => d.id.startsWith('c_') && d.fecha === hoy)
+    .sort((a, b) => String(a.actualizada || '').localeCompare(String(b.actualizada || '')))
+    .flatMap(cu => ordenarTurnos(cu, vivos.filter(b => b.id.startsWith('b_') && b.clase === 'versiculo' && b.cultoId === cu.id)));
+  const antes = estado.versApp || {}, ahora = {}, deApp = new Map();
+  for (const b of bloques) {
+    const ref = String(b.ref || ''), titulo = String(b.titulo || ''), texto = String(b.texto || '');
+    const p = biblias.cita(ref) || (!ref && !texto ? biblias.cita(titulo) : null);
+    ahora[b.id] = JSON.stringify([ref, texto, titulo, b.responsable || '']);
+    // si la cita no se entiende, se guarda el texto que llegó del celular para poder proyectarlo
+    deApp.set(b.id, Object.assign({ t: 'b', app: b.id, ref, titulo, responsable: String(b.responsable || '') }, p || { ver: '', texto }));
+  }
+  const estan = new Set();
+  const lista = estado.recursosHoy.flatMap(x => {
+    if (!x.app) return [x]; // lo puesto a mano no se toca
+    const nuevo = deApp.get(x.app);
+    if (!nuevo) return [];
+    estan.add(x.app); return [nuevo];
+  });
+  for (const [id, x] of deApp) if (!estan.has(id) && antes[id] !== ahora[id]) lista.push(x);
+  if (JSON.stringify([lista, ahora]) === JSON.stringify([estado.recursosHoy, antes])) return;
+  estado.recursosHoy = lista; estado.versApp = ahora;
+  guardarEstado(); emitir('estado', estado);
+}
 function revisarCulto(vaciarSiNada) {
   // 1.14.2: la lista de "Culto de hoy" vale solo para su día. Al día siguiente se vacía,
   // aunque hoy no haya culto en la app (antes quedaban las alabanzas de ayer).
@@ -359,6 +386,7 @@ function revisarCulto(vaciarSiNada) {
     estado.listaCulto = []; estado.partesCulto = {}; estado.cultoApp = null; estado.cultoAppFirma = '-';
     console.log('   [culto] cambió el día: se vació "Culto de hoy"');
   }
+  revisarVersiculos();
   const c = cultoDeApp();
   const ids = c ? c.turnos.map(t => t.cancionId).filter(existe).filter((id, i, a) => a.indexOf(id) === i) : [];
   const info = {};
@@ -823,12 +851,12 @@ const servidor = http.createServer(async (req, res) => {
       try {
         const texto = await leerTexto(req, 60e6);
         const r = biblias.importar(nombreSeguro(url.searchParams.get('nombre')), texto);
-        emitir('biblias', {}); return json(res, 200, r);
+        emitir('biblias', {}); revisarVersiculos(); return json(res, 200, r);
       } catch (e) { return json(res, 400, { error: 'No se pudo agregar la Biblia: ' + e.message }); }
     }
     if ((m = /^\/api\/biblias\/([\w-]+)$/.exec(ruta)) && req.method === 'DELETE') {
       if (!bibliaPC) return json(res, 403, { error: 'Solo desde la PC de la iglesia' });
-      biblias.borrar(m[1]); emitir('biblias', {}); return json(res, 200, { ok: true });
+      biblias.borrar(m[1]); emitir('biblias', {}); revisarVersiculos(); return json(res, 200, { ok: true });
     }
     if ((m = /^\/api\/biblias\/([\w-]+)\/(\d+)\/(\d+)$/.exec(ruta))) {
       const propia = biblias.esPropia(m[1]);

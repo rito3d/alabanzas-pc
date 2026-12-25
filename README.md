@@ -10,6 +10,11 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
 
+## 1.17.0: los versículos de la app aparecen en Culto de hoy
+- Un versículo agregado en la app de los celulares a un culto con fecha de hoy aparece en **Culto de hoy** (📱). No sale solo a la pantalla: tocarlo muestra el capítulo y un clic en el versículo lo proyecta. En un pasaje (8:28-30) se avanza con Siguiente ▶.
+- Se usa la Reina-Valera 1960 si está agregada en esta PC; si no, la 1909. Con (LSG), la Louis Segond. Si la cita no se reconoce, se puede proyectar el texto que llegó del celular.
+- Si lo cambian o borran en la app, aquí también. Si lo quitas de Hoy, no vuelve salvo que lo cambien en la app.
+
 ## 1.15.0: el Control ordenado en el celular
 - Solo en el celular (hasta 820 px de ancho); en la PC no cambia nada. Archivos: `public/movil.css` y `public/movil.js`.
 - Las secciones (En vivo, Hoy, Alabanzas, Biblia…) van en **una sola fila** que se desliza y se queda arriba al bajar. Antes eran 9 botones grandes en 3 filas.

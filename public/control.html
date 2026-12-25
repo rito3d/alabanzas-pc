@@ -925,7 +925,7 @@ function pintarHoy(L) {
       ${estado.recursosHoy.length ? estado.recursosHoy.map((x, i) => {
         const k = claveHoy(x), vivo = enVivoHoy(x);
         let ic, nom, det;
-        if (x.t === 'b') { ic = '📖'; nom = refBiblia(x); det = abrevDe(x.ver); }
+        if (x.t === 'b') { ic = '📖'; nom = refBiblia(x); det = [x.app ? '📱 ' + (x.responsable || 'App') : '', x.ver ? abrevDe(x.ver) : x.texto ? 'Texto del celular' : 'Sin texto'].filter(Boolean).join(' · '); }
         else { const r = recurso(x.id); if (!r) return ''; ic = ICONO[r.tipo]; nom = r.nombre; det = TIPO_TXT[r.tipo] + ' · ' + (r.permanente ? '📌 Siempre' : '⏱ ' + tiempoRestante(r)); }
         return `<div class="item ${selHoy === k ? 'sel' : ''} ${vivo ? 'envivo' : ''}" data-k="${k}" data-i="${i}">
           <span class="num">${ic}</span><div class="t"><b>${esc(nom)}</b><small>${esc(det)}</small></div>
@@ -980,7 +980,7 @@ function pintarHoy(L) {
     selHoy = k;
     if (k.startsWith('c:')) selCancion = k.slice(2);
     else if (k.startsWith('r:')) selRecurso = k.slice(2);
-    else { const x = estado.recursosHoy[+it.dataset.i]; Object.assign(bib, { ver: x.ver, l: x.l, c: x.c, v: x.v }); guardarBib(); }
+    else { const x = estado.recursosHoy[+it.dataset.i]; if (x.ver) { Object.assign(bib, { ver: x.ver, l: x.l, c: x.c, v: x.v }); if (bib.ver2 === x.ver) bib.ver2 = ''; guardarBib(); } }
     pintarTodo();
   };
 }
@@ -1017,10 +1017,17 @@ function pintarHoyFijo() {
   });
 }
 setInterval(pintarHoyFijo, 60000); // "se borra en…"
-const claveHoy = x => x.t === 'r' ? 'r:' + x.id : `b:${x.ver}:${x.l}:${x.c}:${x.v}`;
+const claveHoy = x => x.t === 'r' ? 'r:' + x.id : x.app ? 'b:' + x.app : `b:${x.ver}:${x.l}:${x.c}:${x.v}`;
 function enVivoHoy(x) {
   if (x.t === 'r') return (estado.modo === 'recurso' && estado.recurso && estado.recurso.id === x.id) || (estado.audio && estado.audio.id === x.id);
-  const b = estado.biblia; return estado.modo === 'biblia' && b && b.l === x.l && b.c === x.c && b.v === x.v;
+  if (x.t === 'b' && !x.ver) return estado.modo === 'anuncio' && !!estado.anuncio && !!x.texto && mismoAviso(estado.anuncio, avisoDeCita(x));
+  const b = estado.biblia; return estado.modo === 'biblia' && b && b.l === x.l && b.c === x.c && b.v >= x.v && b.v <= (x.hasta ?? x.v);
+}
+// cita de la app que la PC no entendió: sale el texto que llegó del celular, como anuncio a pantalla completa
+const avisoDeCita = x => ({ titulo: refBiblia(x).slice(0, 120), texto: String(x.texto || '').slice(0, 2000) });
+function proyectarCitaSuelta(x) {
+  if (!x.texto) return aviso('Esta cita llegó sin texto: búscala en 📖 Biblia', true);
+  cambiar({ modo: 'anuncio', anuncio: avisoDeCita(x), negro: false, ocultarTexto: false });
 }
 function enHoy(item) { const k = claveHoy(item); return estado.recursosHoy.some(x => claveHoy(x) === k); }
 function alternarHoy(item) {
@@ -1162,7 +1169,11 @@ function pintarLadoRecursos(L) {
 // ----- Biblia (izquierda) -----
 const verDe = id => biblias.find(b => b.id === id);
 const abrevDe = id => (verDe(id) || {}).abrev || id;
-function refBiblia(x) { const b = verDe(x.ver) || biblias[0]; const lib = b && b.libros[x.l]; return lib ? `${lib.n} ${x.c + 1}${x.v != null ? ':' + (x.v + 1) : ''}` : '…'; }
+function refBiblia(x) {
+  if (!x.ver) return x.ref || x.titulo || 'Versículo';
+  const b = verDe(x.ver) || biblias[0]; const lib = b && b.libros[x.l];
+  return lib ? `${lib.n} ${x.c + 1}${x.v != null && !x.todo ? ':' + (x.v + 1) + (x.hasta > x.v ? '-' + (x.hasta + 1) : '') : ''}` : '…';
+}
 function pintarBibliaLado(L) {
   if (!biblias.length) { L.innerHTML = '<div class="vacio">Cargando Biblias…</div>'; return; }
   if (!verDe(bib.ver)) { bib.ver = biblias[0].id; L.dataset.k = ''; return pintarLado(); }
@@ -1283,8 +1294,8 @@ function pintarHoyCentro() {
       nom = x.c.titulo; pie = x.c.cantante ? '🎤 ' + esc(x.c.cantante) : '';
       vivo = estado.modo === 'cancion' && estado.cancionId === x.c.id;
     } else if (x.tipo === 'biblia') {
-      pant = `<div class="pant vers" style="background:#1c1a12;padding-top:28px"><span class="txt" data-verso="${x.i}">${esc(refBiblia(x.b))}</span></div>`;
-      nom = refBiblia(x.b); pie = esc(abrevDe(x.b.ver));
+      pant = `<div class="pant vers" style="background:#1c1a12;padding-top:28px"><span class="txt" ${x.b.ver ? `data-verso="${x.i}"` : ''}>${esc(x.b.ver ? refBiblia(x.b) : x.b.texto || refBiblia(x.b))}</span></div>`;
+      nom = refBiblia(x.b); pie = esc(x.b.ver ? abrevDe(x.b.ver) : 'Texto del celular');
       vivo = enVivoHoy(x.b);
     } else {
       pant = `<div class="pant">${miniatura(x.r)}</div>`;
@@ -1320,6 +1331,7 @@ function pintarHoyCentro() {
     const d = e.target.closest('.diap'); if (!d || !d.dataset.k || e.target.closest('button')) return;
     const x = l.find(y => y.k === d.dataset.k); if (!x) return;
     if (x.tipo === 'cancion') return proyectarCancion(x.c.id, 0);
+    if (x.tipo === 'biblia' && !x.b.ver) return proyectarCitaSuelta(x.b);
     if (x.tipo === 'biblia') { Object.assign(bib, { ver: x.b.ver, l: x.b.l, c: x.b.c }); guardarBib(); return proyectarVerso(x.b.v != null ? x.b.v : 0); }
     usarRecurso(x.r, x.tipo === 'presentacion' ? 0 : undefined);
   };
@@ -1365,6 +1377,13 @@ function capitulo(ver, l, c) {
   return capCache.get(k);
 }
 async function pintarBibliaCentro() {
+  const elegido = seccion === 'hoy' && estado.recursosHoy.find(x => x.t === 'b' && claveHoy(x) === selHoy);
+  if (elegido && !elegido.ver) {
+    cab(refBiblia(elegido), 'No se reconoció la cita · ' + (elegido.texto ? 'haz clic para proyectar el texto que llegó del celular' : 'llegó sin texto'));
+    $('rejilla').innerHTML = `<div class="diap ${enVivoHoy(elegido) ? 'envivo' : ''}"><div class="pant vers"><span style="white-space:pre-line">${esc(elegido.texto || refBiblia(elegido))}</span></div></div>`;
+    $('rejilla').onclick = ev => { if (ev.target.closest('.diap')) proyectarCitaSuelta(elegido); };
+    return;
+  }
   const b = verDe(bib.ver);
   if (!b) { cab('Biblia', ''); $('rejilla').innerHTML = '<div class="vacio">Cargando…</div>'; return; }
   const lib = b.libros[bib.l]; if (!lib) return;
@@ -1381,7 +1400,7 @@ async function pintarBibliaCentro() {
   if (seccion !== 'biblia' && !(seccion === 'hoy' && selHoy && selHoy[0] === 'b')) return;
   const e = estado.biblia, vivo = estado.modo === 'biblia' && e && e.ver === bib.ver && e.l === bib.l && e.c === bib.c;
   $('rejilla').innerHTML = cap.versiculos.map((t, i) => `
-    <div class="diap ${vivo && e.v === i ? 'envivo' : ''} ${bib.v === i ? 'sel' : ''}" data-i="${i}">
+    <div class="diap ${vivo && e.v === i ? 'envivo' : ''} ${bib.v === i || (elegido && elegido.l === bib.l && elegido.c === bib.c && !elegido.todo && i >= elegido.v && i <= elegido.hasta) ? 'sel' : ''}" data-i="${i}">
       <div class="pant vers"><span><span class="nv">${i + 1}</span>${esc(t)}</span></div>
     </div>`).join('');
   $('rejilla').onclick = ev => { const d = ev.target.closest('.diap'); if (d) proyectarVerso(+d.dataset.i); };
