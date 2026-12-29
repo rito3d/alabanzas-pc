@@ -10,6 +10,11 @@ Programa de la PC de la iglesia: Control y pantalla LED (alabanzas, Biblia, anun
 
 Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran al actualizar.
 
+## 1.18.0: Solo cronómetro (deja ver vMix)
+- Botón **⏱ Solo cronómetro (deja ver vMix)** (o F7): en vez de la LED a pantalla completa, sale un cronómetro pequeño arriba a la derecha de la pantalla LED y debajo se sigue viendo vMix. La transmisión no cambia.
+- El cronómetro se pone como siempre en ⏱ Cronómetro (aunque diga "Pantalla completa", aquí sale pequeño; "Oculto" lo esconde). No salen letras, versículos, avisos, fotos, videos ni audios.
+- El programa recuerda el modo: al abrirlo otra vez empieza igual. **📺 Prender pantalla LED** vuelve a la LED normal.
+
 ## 1.17.0: los versículos de la app aparecen en Culto de hoy
 - Un versículo agregado en la app de los celulares a un culto con fecha de hoy aparece en **Culto de hoy** (📱). No sale solo a la pantalla: tocarlo muestra el capítulo y un clic en el versículo lo proyecta. En un pasaje (8:28-30) se avanza con Siguiente ▶.
 - Se usa la Reina-Valera 1960 si está agregada en esta PC; si no, la 1909. Con (LSG), la Louis Segond. Si la cita no se reconoce, se puede proyectar el texto que llegó del celular.

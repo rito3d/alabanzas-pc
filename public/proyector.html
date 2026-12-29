@@ -171,6 +171,12 @@
   html.vmix, html.vmix body { background: transparent !important; }
   html.vmix #fondos, html.vmix #oscurecer, html.vmix #luz, html.vmix #recurso, html.vmix #trHoja,
   html.vmix #trCubre, html.vmix #brillo, html.vmix #negro, html.vmix #pista { display: none !important; }
+  /* 1.18.0: ?solo=crono = ventanita en la esquina: solo el cronómetro, lo demás transparente. Las medidas (vh) son de la ventanita */
+  html.solo-crono, html.solo-crono body { background: transparent !important; }
+  html.solo-crono body > :not(#crono) { display: none !important; }
+  html.solo-crono #crono.esquina { right: 0; top: 0; border-width: 1.4vh; border-radius: 7vh; padding: 4vh 10vh; }
+  html.solo-crono #crono.esquina .ct { font-size: 10vh; }
+  html.solo-crono #crono.esquina .cn { font-size: 32vh; }
 </style>
 <link rel="stylesheet" href="/crono-estilos.css">
 <script src="/crono-estilos.js"></script>
@@ -199,7 +205,10 @@ const $ = id => document.getElementById(id);
 // 1.16.0: /vmix → solo texto sobre fondo transparente (sin fotos, videos, presentaciones ni audio). Con ?letras=1 también salen las letras de las alabanzas.
 const enVmix = location.pathname === '/vmix', conLetras = enVmix && new URLSearchParams(location.search).has('letras');
 if (enVmix) document.documentElement.classList.add('vmix', 'sin-cursor');
-const vistaPrevia = enVmix || new URLSearchParams(location.search).has('vista');
+// 1.18.0: ?solo=crono → solo el cronómetro en la esquina (la ventanita que deja ver vMix)
+const soloCrono = new URLSearchParams(location.search).get('solo') === 'crono';
+if (soloCrono) document.documentElement.classList.add('solo-crono', 'sin-cursor');
+const vistaPrevia = soloCrono || enVmix || new URLSearchParams(location.search).has('vista');
 let canciones = [], recursos = [], estado = {}, fondoActual = undefined, textoActual = '';
 
 if (vistaPrevia) $('pista').remove();
@@ -734,13 +743,14 @@ function tic() {
   const total = c.total || 1, quedan = c.corre ? Math.max(0, (c.fin - Date.now()) / 1000) : (c.resto || 0);
   // 1.9.3: estilos del cronómetro (solo en pantalla completa)
   const est = (estado.efectos || {}).cronoEstilo || '';
-  if (c.como === 'grande' && window.CronoEstilos && CronoEstilos.es(est)) {
+  const como = soloCrono ? 'esquina' : c.como;
+  if (como === 'grande' && window.CronoEstilos && CronoEstilos.es(est)) {
     el.className = 'grande est' + (s === 0 ? ' fin' : '');
     CronoEstilos.pintar(el.querySelector('.cx'), est, { s, frac: quedan / total, total, titulo: c.titulo || '', hasta: c.hasta || '' });
     return;
   }
   const anillo = (estado.efectos || {}).anillo !== false;
-  el.className = c.como + (s === 0 ? ' fin' : '') + (anillo ? ' conAnillo' : '');
+  el.className = como + (s === 0 ? ' fin' : '') + (anillo ? ' conAnillo' : '');
   el.querySelector('.ct').textContent = c.titulo || '';
   const cn = el.querySelector('.cn'), txt = reloj(s);
   if (cn.textContent !== txt) { cn.textContent = txt; if (s > 0) { cn.classList.remove('tic'); void cn.offsetWidth; cn.classList.add('tic'); } }
@@ -779,12 +789,16 @@ setInterval(() => {
   ultimoTiempo = v.currentTime;
 }, 5000);
 
+// en "solo cronómetro" no se pinta nada más: ni letras, ni avisos, ni videos, ni audio
+if (soloCrono) escucharEventos({ estado: e => { estado = e; tic(); } });
+else {
 escucharEventos({
   estado: e => { estado = e; pintar(); },
   canciones: async () => { canciones = await API.canciones(); textoActual = null; pintar(); },
   recursos: async () => { recursos = await API.get('/api/recursos'); pintar(); }
 });
 Promise.all([API.canciones(), API.get('/api/recursos')]).then(([c, r]) => { canciones = c; recursos = r; textoActual = null; pintar(); });
+}
 </script>
 </body>
 </html>

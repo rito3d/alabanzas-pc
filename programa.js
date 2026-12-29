@@ -204,8 +204,10 @@ async function revisarFirewall(aMano) {
 // ---------- ventanas ----------
 // Pantalla elegida para la LED (se guarda para la próxima vez)
 const ARCH_PANTALLA = () => path.join(CARPETA, 'pantalla-led.json');
-function leerEleccion() { try { return JSON.parse(fs.readFileSync(ARCH_PANTALLA(), 'utf8')).id; } catch { return null; } }
-function guardarEleccion(id) { try { fs.writeFileSync(ARCH_PANTALLA(), JSON.stringify({ id })); } catch {} }
+function leerAjustes() { try { return JSON.parse(fs.readFileSync(ARCH_PANTALLA(), 'utf8')) || {}; } catch { return {}; } }
+function guardarAjustes(c) { try { fs.writeFileSync(ARCH_PANTALLA(), JSON.stringify(Object.assign(leerAjustes(), c))); } catch {} }
+const leerEleccion = () => leerAjustes().id;
+const guardarEleccion = id => guardarAjustes({ id });
 
 function pantallaLED() {
   const todas = screen.getAllDisplays();
@@ -232,6 +234,7 @@ function encajarLED() {
 }
 let encajando = false;
 function abrirLED(prueba) {
+  guardarAjustes({ soloCrono: false }); cerrarCrono();
   if (led && !led.isDestroyed()) { encajarLED(); led.showInactive(); return; }
   const d = pantallaLED();
   if (!d && prueba !== true) {
@@ -279,13 +282,60 @@ function reabrirLED(motivo) {
   console.log('⚠ ' + motivo + ' — se vuelve a abrir');
   try { if (led && !led.isDestroyed()) led.destroy(); } catch {}
   led = null;
-  setTimeout(() => { reabriendo = false; if (pantallaLED()) abrirLED(); }, 1500);
+  cerrarCrono();
+  setTimeout(() => { reabriendo = false; if (pantallaLED()) abrirSegunModo(); }, 1500);
 }
-function cerrarLED() { if (led && !led.isDestroyed()) led.close(); }
+function cerrarLED() { cerrarCrono(); if (led && !led.isDestroyed()) led.close(); }
+
+// ---------- 1.18.0: solo cronómetro (deja ver vMix) ----------
+// En vez de la LED a pantalla completa, una ventanita transparente en la esquina de arriba a la derecha
+// de esa pantalla. No toma el teclado ni el mouse, y debajo se sigue viendo vMix.
+let crono = null, cronoEncima = null;
+const abrirSegunModo = () => leerAjustes().soloCrono ? abrirCrono() : abrirLED();
+function lugarCrono(d) {
+  const b = d.bounds, width = Math.round(b.width * 0.32), height = Math.round(b.height * 0.22);
+  return { x: b.x + b.width - width - Math.round(b.width * 0.025), y: b.y + Math.round(b.height * 0.035), width, height };
+}
+function encajarCrono() {
+  const d = pantallaLED();
+  if (crono && !crono.isDestroyed() && d) crono.setBounds(lugarCrono(d));
+}
+function abrirCrono() {
+  const d = pantallaLED();
+  if (!d) {
+    dialog.showMessageBox(ventana, { type: 'warning', title: NOMBRE, message: 'No encuentro la pantalla LED',
+      detail: 'Windows ve una sola pantalla. Revisa el cable HDMI, presiona Windows + P y elige «Extender».' });
+    return;
+  }
+  guardarAjustes({ soloCrono: true });
+  if (led && !led.isDestroyed()) led.destroy();   // quita la LED completa, que tapaba a vMix
+  if (crono && !crono.isDestroyed()) { encajarCrono(); avisarLED(); return; }
+  const v = crono = new BrowserWindow({
+    ...lugarCrono(d), title: NOMBRE + ' — Cronómetro', show: false, frame: false, transparent: true, backgroundColor: '#00000000',
+    hasShadow: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
+    focusable: false, skipTaskbar: true, webPreferences: { backgroundThrottling: false }
+  });
+  v.setMenu(null);
+  v.setIgnoreMouseEvents(true);
+  v.setAlwaysOnTop(true, 'screen-saver');
+  v.loadURL(`http://localhost:${puerto}/proyector?led=1&solo=crono`);
+  v.once('ready-to-show', () => { encajarCrono(); v.showInactive(); avisarLED(); });
+  v.on('closed', () => { if (crono !== v) return; crono = null; clearInterval(cronoEncima); avisarLED(); });
+  v.webContents.on('render-process-gone', () => reabrirLED('El cronómetro se cerró solo'));
+  // si vMix se pone en pantalla completa después, el cronómetro vuelve a quedar encima (sin robar el teclado)
+  clearInterval(cronoEncima);
+  cronoEncima = setInterval(() => {
+    if (v.isDestroyed() || saliendo) return;
+    if (!v.isVisible()) v.showInactive();
+    v.setAlwaysOnTop(true, 'screen-saver');
+    v.moveTop();
+  }, 1000);
+}
+function cerrarCrono() { if (crono && !crono.isDestroyed()) crono.destroy(); }
 // 1.13.1: el botón del Control dice «Prender» o «Apagar» según si la LED está abierta
 function avisarLED() {
   if (!ventana || ventana.isDestroyed()) return;
-  ventana.webContents.executeJavaScript(`window.estadoLED && window.estadoLED(${!!(led && !led.isDestroyed())})`).catch(() => {});
+  ventana.webContents.executeJavaScript(`window.estadoLED && window.estadoLED(${!!(led && !led.isDestroyed())}, ${!!(crono && !crono.isDestroyed())})`).catch(() => {});
 }
 function menuPantallas() {
   const todas = screen.getAllDisplays(), actual = pantallaLED();
@@ -293,7 +343,7 @@ function menuPantallas() {
   return todas.map((d, i) => ({
     label: `Pantalla ${i + 1}: ${d.size.width}×${d.size.height}${d.id === screen.getPrimaryDisplay().id ? ' (principal)' : ''}`,
     type: 'radio', checked: !!actual && actual.id === d.id,
-    click: () => { guardarEleccion(d.id); if (led) encajarLED(); else abrirLED(); menu(); }
+    click: () => { guardarEleccion(d.id); if (led) encajarLED(); else abrirSegunModo(); menu(); }
   }));
 }
 
@@ -302,6 +352,7 @@ function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Pantalla LED', submenu: [
       { label: 'Abrir pantalla LED', accelerator: 'F5', click: abrirLED },
+      { label: 'Solo cronómetro (deja ver vMix)', accelerator: 'F7', click: abrirCrono },
       { label: 'Cerrar pantalla LED', accelerator: 'Shift+F5', click: cerrarLED },
       { label: 'Recargar pantalla LED (si se congela)', accelerator: 'F6', click: () => led ? reabrirLED('Recarga pedida') : abrirLED() },
       { type: 'separator' },
@@ -361,6 +412,7 @@ function abrirControl() {
   ventana.webContents.setWindowOpenHandler(({ url }) => {
     if (/\/__menu$/.test(url)) { const m = Menu.getApplicationMenu(); if (m) m.popup({ window: ventana }); return { action: 'deny' }; }
     if (/\/proyector(\?|$)/.test(url)) { abrirLED(); return { action: 'deny' }; }
+    if (/\/__solo-crono$/.test(url)) { abrirCrono(); return { action: 'deny' }; }
     if (/\/__apagar-led$/.test(url)) { cerrarLED(); return { action: 'deny' }; }
     if (/\/__reenfocar$/.test(url)) { const el = ventana; setTimeout(() => { if (el && !el.isDestroyed()) { el.blur(); el.focus(); el.webContents.focus(); } }, 50); return { action: 'deny' }; }
     if (url.startsWith(`http://localhost:${puerto}`)) return { action: 'allow' };
@@ -399,16 +451,16 @@ app.whenReady().then(async () => {
   prepararActualizador();
   setTimeout(() => revisarFirewall(false), 6000); // después de que se abra todo
   // si hay una segunda pantalla (la LED), la pantalla se abre sola en ella
-  if (pantallaLED()) setTimeout(abrirLED, 1500);
+  if (pantallaLED()) setTimeout(abrirSegunModo, 1500);
   // que Windows no apague ni suspenda la pantalla durante el culto
   powerSaveBlocker.start('prevent-display-sleep');
   // si se desconecta o se reconecta el convertidor HDMI, la LED se acomoda sola
-  screen.on('display-added', () => { menu(); setTimeout(() => { if (!led) abrirLED(); else encajarLED(); }, 2000); });
-  screen.on('display-removed', () => { menu(); if (led && !pantallaLED()) cerrarLED(); else setTimeout(encajarLED, 1000); });
+  screen.on('display-added', () => { menu(); setTimeout(() => { if (!led) abrirSegunModo(); else encajarLED(); }, 2000); });
+  screen.on('display-removed', () => { menu(); if ((led || crono) && !pantallaLED()) cerrarLED(); else setTimeout(() => { encajarLED(); encajarCrono(); }, 1000); });
   // Solo si cambia el tamaño o la posición de una pantalla. Windows también avisa cuando la barra
   // de tareas aparece o se esconde (al escribir o hacer clic en el Control), y eso no debe mover la LED.
   screen.on('display-metrics-changed', (e, d, cambios) => {
-    if (cambios.includes('bounds') || cambios.includes('scaleFactor') || cambios.includes('rotation')) setTimeout(encajarLED, 800);
+    if (cambios.includes('bounds') || cambios.includes('scaleFactor') || cambios.includes('rotation')) setTimeout(() => { encajarLED(); encajarCrono(); }, 800);
   });
   // si se cae la parte gráfica (GPU) del programa, se vuelve a abrir la LED
   app.on('child-process-gone', (e, d) => { if (d.type === 'GPU' && d.reason !== 'clean-exit') reabrirLED('Falló la parte gráfica'); });

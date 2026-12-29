@@ -206,7 +206,7 @@
     html, body { height: auto; min-height: 100%; }
     body { display: block; padding-bottom: 76px; }
     header.barra { flex-wrap: wrap; padding: 8px 10px; gap: 6px; }
-    header.barra .atajos, #abrirLED { display: none; }
+    header.barra .atajos, #abrirLED, #soloCrono { display: none; }
     #cultosBarra { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
     #cultosBarra .chip { flex: none; }
     .cuerpo { display: flex; flex-direction: column; padding: 8px; gap: 8px; }
@@ -582,6 +582,7 @@
   <div id="cultosBarra" title="Elige un culto para ver solo lo que tiene esa etiqueta"></div>
   <span class="atajos"><kbd>→</kbd>/<kbd>Espacio</kbd> siguiente · <kbd>←</kbd> anterior · <kbd>B</kbd> pantalla negra · <kbd>T</kbd> ocultar letra · <kbd>1-9</kbd> ir a una pantalla · <kbd>Esc</kbd> quitar todo</span>
   <button id="menuPrograma" class="oculto" title="Menú del programa (también con la tecla Alt)" aria-label="Menú del programa">☰</button>
+  <button id="soloCrono" class="oculto" title="Cronómetro pequeño en la esquina de la pantalla; debajo se sigue viendo vMix">⏱ Solo cronómetro (deja ver vMix)</button>
   <button class="prim" id="abrirLED">📺 Abrir pantalla LED</button>
   <span class="punto" id="conexion"></span>
 </header>
@@ -2297,11 +2298,18 @@ $('tamano').onchange = () => cambiar({ tamanoLetra: +$('tamano').value });
 $('brillo').oninput = () => { $('brilloV').textContent = $('brillo').value + '%'; clearTimeout($('brillo')._t); $('brillo')._t = setTimeout(() => cambiar({ brillo: +$('brillo').value }), 120); };
 // 1.13.1: en el programa de la PC el botón prende y apaga la LED (en el navegador solo la abre)
 let ledPrendida = false;
-window.estadoLED = on => {
+let cronoSolo = false;
+window.estadoLED = (on, solo) => {
+  cronoSolo = !!solo;
+  $('soloCrono').textContent = cronoSolo ? '⏻ Quitar solo cronómetro' : '⏱ Solo cronómetro (deja ver vMix)';
+  $('soloCrono').classList.toggle('activo', cronoSolo);
   ledPrendida = !!on;
   $('abrirLED').textContent = on ? '⏻ Apagar pantalla LED' : '📺 Prender pantalla LED';
   $('abrirLED').classList.toggle('ledOn', ledPrendida);
 };
+// solo en el programa de la PC (en un navegador no se puede poner una ventana encima de vMix)
+if (/Electron/.test(navigator.userAgent)) $('soloCrono').classList.remove('oculto');
+$('soloCrono').onclick = () => window.open(cronoSolo ? '/__apagar-led' : '/__solo-crono', '_blank');
 $('abrirLED').onclick = () => {
   if (ledPrendida) { if (confirm('¿Apagar la pantalla LED?\n(Se cierra la proyección; la vuelves a prender con el mismo botón)')) window.open('/__apagar-led', '_blank'); return; }
   window.open('/proyector', 'pantallaLED', 'width=1280,height=720');
