@@ -292,8 +292,11 @@ function cerrarLED() { cerrarCrono(); if (led && !led.isDestroyed()) led.close()
 // de esa pantalla. No toma el teclado ni el mouse, y debajo se sigue viendo vMix.
 let crono = null, cronoEncima = null;
 const abrirSegunModo = () => leerAjustes().soloCrono ? abrirCrono() : abrirLED();
+// tamaño elegido en el Control; la letra va en vh de la ventanita, así que crece junto con ella
+const TAM_CRONO = { chico: .7, normal: 1, grande: 1.4, enorme: 1.8 };
+const tamCrono = () => { const t = leerAjustes().tamCrono; return TAM_CRONO[t] ? t : 'normal'; };
 function lugarCrono(d) {
-  const b = d.bounds, width = Math.round(b.width * 0.32), height = Math.round(b.height * 0.22);
+  const b = d.bounds, k = TAM_CRONO[tamCrono()], width = Math.round(b.width * 0.32 * k), height = Math.round(b.height * 0.22 * k);
   return { x: b.x + b.width - width - Math.round(b.width * 0.025), y: b.y + Math.round(b.height * 0.035), width, height };
 }
 function encajarCrono() {
@@ -335,7 +338,7 @@ function cerrarCrono() { if (crono && !crono.isDestroyed()) crono.destroy(); }
 // 1.13.1: el botón del Control dice «Prender» o «Apagar» según si la LED está abierta
 function avisarLED() {
   if (!ventana || ventana.isDestroyed()) return;
-  ventana.webContents.executeJavaScript(`window.estadoLED && window.estadoLED(${!!(led && !led.isDestroyed())}, ${!!(crono && !crono.isDestroyed())})`).catch(() => {});
+  ventana.webContents.executeJavaScript(`window.estadoLED && window.estadoLED(${!!(led && !led.isDestroyed())}, ${!!(crono && !crono.isDestroyed())}, '${tamCrono()}')`).catch(() => {});
 }
 function menuPantallas() {
   const todas = screen.getAllDisplays(), actual = pantallaLED();
@@ -413,6 +416,8 @@ function abrirControl() {
     if (/\/__menu$/.test(url)) { const m = Menu.getApplicationMenu(); if (m) m.popup({ window: ventana }); return { action: 'deny' }; }
     if (/\/proyector(\?|$)/.test(url)) { abrirLED(); return { action: 'deny' }; }
     if (/\/__solo-crono$/.test(url)) { abrirCrono(); return { action: 'deny' }; }
+    const tam = /\/__tam-crono-(chico|normal|grande|enorme)$/.exec(url);
+    if (tam) { guardarAjustes({ tamCrono: tam[1] }); encajarCrono(); avisarLED(); return { action: 'deny' }; }
     if (/\/__apagar-led$/.test(url)) { cerrarLED(); return { action: 'deny' }; }
     if (/\/__reenfocar$/.test(url)) { const el = ventana; setTimeout(() => { if (el && !el.isDestroyed()) { el.blur(); el.focus(); el.webContents.focus(); } }, 50); return { action: 'deny' }; }
     if (url.startsWith(`http://localhost:${puerto}`)) return { action: 'allow' };

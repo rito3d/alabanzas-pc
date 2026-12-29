@@ -13,6 +13,7 @@ Las alabanzas, recursos y ajustes se guardan aparte (Documentos), no se borran a
 ## 1.18.0: Solo cronómetro (deja ver vMix)
 - Botón **⏱ Solo cronómetro (deja ver vMix)** (o F7): en vez de la LED a pantalla completa, sale un cronómetro pequeño arriba a la derecha de la pantalla LED y debajo se sigue viendo vMix. La transmisión no cambia.
 - El cronómetro se pone como siempre en ⏱ Cronómetro (aunque diga "Pantalla completa", aquí sale pequeño; "Oculto" lo esconde). No salen letras, versículos, avisos, fotos, videos ni audios.
+- Con el modo activo, en ⏱ Cronómetro aparece **Tamaño en la esquina**: Pequeño, Normal, Grande y Muy grande. Cambia al momento y se recuerda.
 - El programa recuerda el modo: al abrirlo otra vez empieza igual. **📺 Prender pantalla LED** vuelve a la LED normal.
 
 ## 1.17.0: los versículos de la app aparecen en Culto de hoy

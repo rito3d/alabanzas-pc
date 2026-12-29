@@ -678,6 +678,8 @@
         <option value="esfera">Esfera con marcas y reloj</option><option value="tarjeta">Una tarjeta grande</option><option value="naranja">Tarjetas negras sobre naranja</option>
         <option value="neon">Neón rosa</option><option value="barra">Barra luminosa</option><option value="vidrio">Vidrio azul</option></select></div>
       <div class="seg" id="cronoComo" style="margin-top:6px"><button data-c="grande">Pantalla completa</button><button data-c="esquina">En la esquina</button><button data-c="oculto">Oculto</button></div>
+      <div id="cronoTamBox" class="oculto"><div class="tenue" style="font-size:12px;margin-top:8px">Tamaño en la esquina (solo cronómetro)</div>
+        <div class="seg" id="cronoTam" style="margin-top:5px"><button data-t="chico">Pequeño</button><button data-t="normal">Normal</button><button data-t="grande">Grande</button><button data-t="enorme">Muy grande</button></div></div>
       <div class="tenue" style="font-size:12px;margin-top:8px">Cuando llegue a 0:00, mostrar…</div>
       <div class="fila" style="gap:6px;margin-top:5px">
         <select id="cronoFin" style="flex:1">
@@ -2299,8 +2301,10 @@ $('brillo').oninput = () => { $('brilloV').textContent = $('brillo').value + '%'
 // 1.13.1: en el programa de la PC el botón prende y apaga la LED (en el navegador solo la abre)
 let ledPrendida = false;
 let cronoSolo = false;
-window.estadoLED = (on, solo) => {
+window.estadoLED = (on, solo, tam) => {
   cronoSolo = !!solo;
+  $('cronoTamBox').classList.toggle('oculto', !cronoSolo);
+  $('cronoTam').querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.t === tam));
   $('soloCrono').textContent = cronoSolo ? '⏻ Quitar solo cronómetro' : '⏱ Solo cronómetro (deja ver vMix)';
   $('soloCrono').classList.toggle('activo', cronoSolo);
   ledPrendida = !!on;
@@ -2310,6 +2314,7 @@ window.estadoLED = (on, solo) => {
 // solo en el programa de la PC (en un navegador no se puede poner una ventana encima de vMix)
 if (/Electron/.test(navigator.userAgent)) $('soloCrono').classList.remove('oculto');
 $('soloCrono').onclick = () => window.open(cronoSolo ? '/__apagar-led' : '/__solo-crono', '_blank');
+$('cronoTam').onclick = e => { const b = e.target.closest('button'); if (b) window.open('/__tam-crono-' + b.dataset.t, '_blank'); };
 $('abrirLED').onclick = () => {
   if (ledPrendida) { if (confirm('¿Apagar la pantalla LED?\n(Se cierra la proyección; la vuelves a prender con el mismo botón)')) window.open('/__apagar-led', '_blank'); return; }
   window.open('/proyector', 'pantallaLED', 'width=1280,height=720');
